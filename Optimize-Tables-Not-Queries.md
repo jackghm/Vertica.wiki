@@ -1,4 +1,5 @@
-The following document will help with defining Vertica tables that are optimized for disk storage, query performance, and data removal. 
+The following document will help with defining Vertica tables that are optimized for disk storage, query performance, and data removal.
+After a couple years of analyzing queries and doing a *lot* of table def tuning for storage (RLE) and query perf using partitions and projections, and having used the Database Designer
 # Conventions
 For HP-Vertica commands using the Command Line Interface (CLI) identifier 
 
