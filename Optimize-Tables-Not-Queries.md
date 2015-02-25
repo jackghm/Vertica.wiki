@@ -132,74 +132,62 @@ Low cardinality columns used in predicates, should be ordered first, in your ORD
 
 This is a VERY IMPORTANT part of optimizing your table/queries
 
-`
-/*
+
 Here is an example of how you can determine the column cardinality of a Vertica table which is used to determine the ORDER BY column sequence/ordering.
 You can use this same method on a MySQL table, or other data source, for tables you plan to move to Vertica.
 We will use the sample tables we showed above for creating an optimized Vertica Table
 The 'agg_event_by_client_geo_day' table will represent the equivalent table you would optimize
 Let's insert some sample data to work with
-*/
 
-vsql>
-start transaction;
 
-insert into test.agg_event_by_client_geo_day values (20140601, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1001);
-insert into test.agg_event_by_client_geo_day values (20140601, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1001);
-insert into test.agg_event_by_client_geo_day values (20140601, 1, 'GB', 1001, 2000, 30000, 60000, now() - RANDOM(), 1001);
-insert into test.agg_event_by_client_geo_day values (20140601, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1002);
-insert into test.agg_event_by_client_geo_day values (20140601, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1002);
+    `vsql> start transaction;
+     insert into test.agg_event_by_client_geo_day values (20140601, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1001);
+     insert into test.agg_event_by_client_geo_day values (20140601, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1001);
+     insert into test.agg_event_by_client_geo_day values (20140601, 1, 'GB', 1001, 2000, 30000, 60000, now() - RANDOM(), 1001);
+     insert into test.agg_event_by_client_geo_day values (20140601, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1002);
+     insert into test.agg_event_by_client_geo_day values (20140601, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1002);
+     insert into test.agg_event_by_client_geo_day values (20140602, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1002);
+     insert into test.agg_event_by_client_geo_day values (20140602, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1002);
+     insert into test.agg_event_by_client_geo_day values (20140602, 1, 'US', 1001, 2000, 30000, 60000, now() - RANDOM(), 1003);
+     insert into test.agg_event_by_client_geo_day values (20140602, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1003);
+     insert into test.agg_event_by_client_geo_day values (20140602, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1003);
+     commit;
+     -- review our sample data
+     select * from test.agg_event_by_client_geo_day order by date_id;
+     -- Now we want to use our 'tmp_column_cardinality' table to hold the distinct counts of our table data for each column
+     -- Let's delete any data we may have inserted in previous samplings
+     DELETE FROM test.tmp_column_cardinality where table_name = 'test.agg_event_by_client_geo_day';commit;
+     select * from test.tmp_column_cardinality; -- should be an empty table
+     
+     -- We will generate the SQL that will insert distinct row counts into our cardinality table.
+     select 'INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select ' || '''test.agg_event_by_client_geo_day''' || ' as table_name, ''' || column_name || ''' as column_name, count(distinct ' || column_name ||') as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit;' from v_catalog.columns where table_schema = 'test' and table_name = 'agg_event_by_client_geo_day' limit 1000;`
 
-insert into test.agg_event_by_client_geo_day values (20140602, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1002);
-insert into test.agg_event_by_client_geo_day values (20140602, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1002);
-insert into test.agg_event_by_client_geo_day values (20140602, 1, 'US', 1001, 2000, 30000, 60000, now() - RANDOM(), 1003);
-insert into test.agg_event_by_client_geo_day values (20140602, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1003);
-insert into test.agg_event_by_client_geo_day values (20140602, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1003);
-commit;
 
--- review our sample data
-select * from test.agg_event_by_client_geo_day order by date_id;
-
--- Now we want to use our 'tmp_column_cardinality' table to hold the distinct counts of our table data for each column
-
--- Let's delete any data we may have inserted in previous samplings
-DELETE FROM test.tmp_column_cardinality where table_name = 'test.agg_event_by_client_geo_day';commit;
-
-select * from test.tmp_column_cardinality; -- should be an empty table
--- We will generate the SQL that will insert distinct row counts into our cardinality table.
-
-select 'INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select ' || '''test.agg_event_by_client_geo_day''' || ' as table_name, ''' || column_name || ''' as column_name, count(distinct ' || column_name ||') as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit;' from v_catalog.columns where table_schema = 'test' and table_name = 'agg_event_by_client_geo_day' limit 1000;
-
-/*
-Take the SQL INSERT statements that were just generated from the above command, and run them in vsql. 
+Take the SQL INSERT statements that were just generated from the command above, and run them in vsql. 
 NOTE that only SELECT query predicate columns (the WHERE clause) that will be used to query your table 
 need to be optimized and included in our ORDER BY clause.
 Therefor, we are going to ignore the "count" columns (e.g., uu_day, event_cnt_day) and only run the following generated SQL from the above command
-*/
 
-vsql>
-INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'date_id' as column_name, count(distinct date_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
-INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'client_id' as column_name, count(distinct client_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
-INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'country_id' as column_name, count(distinct country_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
-INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'created_at' as column_name, count(distinct created_at) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
-INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'batch_id' as column_name, count(distinct batch_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
--- You can also run the following INSERT to get a comparison of the uniqueness (cardinality) of your columns
-INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, '*' as column_name, count(1) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit;
 
--- Let's see the results of our column cardinality
+     `vsql>
+     INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'date_id' as column_name, count(distinct date_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
+     INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'client_id' as column_name, count(distinct client_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
+     INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'country_id' as column_name, count(distinct country_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
+     INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'created_at' as column_name, count(distinct created_at) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
+     INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'batch_id' as column_name, count(distinct batch_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
+     -- You can also run the following INSERT to get a comparison of the uniqueness (cardinality) of your columns
+INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, '*' as column_name, count(1) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit;`
 
-vsql> select table_name, column_name, column_cardinality_count from test.tmp_column_cardinality order by 1, 3 asc;
-
-table_name column_name column_cardinality_count 
--------------------------------- ----------- ------------------------ 
-test.agg_event_by_client_geo_day client_id 2 
-test.agg_event_by_client_geo_day country_id 2 
-test.agg_event_by_client_geo_day date_id 2 
-test.agg_event_by_client_geo_day batch_id 3 
-test.agg_event_by_client_geo_day * 10 
-test.agg_event_by_client_geo_day created_at 10
-
-`
+    `-- Let's see the results of our column cardinality
+     vsql> select table_name, column_name, column_cardinality_count from test.tmp_column_cardinality order by 1, 3 asc;
+     table_name column_name column_cardinality_count 
+     -------------------------------- ----------- ------------------------ 
+     test.agg_event_by_client_geo_day client_id 2 
+     test.agg_event_by_client_geo_day country_id 2 
+     test.agg_event_by_client_geo_day date_id 2 
+     test.agg_event_by_client_geo_day batch_id 3 
+     test.agg_event_by_client_geo_day * 10 
+     test.agg_event_by_client_geo_day created_at 10`
 
 From these results we can see that our recommended ORDER BY column sequence should be; client_id, country_id, date_id, batch_id, created_at
 
@@ -211,19 +199,14 @@ For very low cardinality columns just include them in the order by and encode RL
 OK, that's just confusing! Let's see how we determine this AVG().
 
 
-SELECT AVG(rep_count) 
-FROM (
- SELECT client_id, country_id, date_id, batch_id 
- --, created_at
- , COUNT(*) AS rep_count 
- FROM test.agg_event_by_client_geo_day 
- GROUP BY 1 , 2, 3, 4 
-
--- , 5
-
-) q;
-
-`
+    `SELECT AVG(rep_count) 
+     FROM (
+      SELECT client_id, country_id, date_id, batch_id      --, created_at
+      , COUNT(*) AS rep_count 
+      FROM test.agg_event_by_client_geo_day 
+      GROUP BY 1 , 2, 3, 4 
+     -- , 5
+     ) q;`
 
 Using the above query we can see that our AVG() Repetition count is 1.6.
 Note that our contrived table really has to few rows to get an accurate measure of the column cardinality, so I recommend using a reasonable sampling of data from a pre-optimized table.
