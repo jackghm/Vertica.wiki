@@ -6,14 +6,14 @@ In the event you find this information helpful, but you have a number of large t
 
 I came upon this method while I was the manager of the Analytics Data Warehouse team at Twitter where we had a pretty big Vertica cluster :-) After spending a lot of time running analyze and profile on queries that take a long time to execute, I discovered that optimizing the tables was a better solution.
 
-See this Gist for VSQL to show query request times by user [Vertica Query request times over time by user](https://gist.github.com/jackghm/7747a0c00ea595f5cab8)
+See this Gist for VSQL to show query request times by user [Vertica Query requests over time by user](https://gist.github.com/jackghm/7747a0c00ea595f5cab8)
 
-I chose a breadth of query_request queries from users, tools, and jobs running SELECT, COPY, INSERT, and DELETE on very large tables. Using a "scientific" method of running several iterations of queries against the unoptimized table as a baseline, I then ran the same queries against several optimized tables defs.
+I chose a breadth of `v_monitor.query_request` queries from users, tools, and jobs running SELECT, COPY, INSERT, and DELETE on very large tables. Using a "scientific" method of running several iterations of queries against the unoptimized table as a baseline, I then ran the same queries against several optimized tables defs.
 
-I have used the Database Designer but I find the following method to be more comprehensive and precise. Of course, with both methods there are always questions you should ask yourself. For instance, even though a column is not an RLE candidate, should I include it in the `Order By` so it will be sorted since it is used in joins.
+Note that I have used the Database Designer, but I find the following method to be more comprehensive and precise. Of course, with either method there are always questions you should ask yourself. For instance, even though a column is not an RLE candidate, should I include it in the `Order By` so it will be sorted since it is used in joins.
 
 # Conventions
-For HP-Vertica commands using the Command Line Interface (CLI) identifier 
+For HP-Vertica commands using the Command Line Interface (CLI) 
 
 vsql> 
 
@@ -26,21 +26,15 @@ Let's start with creating a simple table that we will use later
 
 -- create a test schema so we do not pollute our production schemas
 
-`vsql> create schema if not exists test;`
+    `vsql> create schema if not exists test;
+     vsql> create table test.tmp_column_cardinality (
+     table_name varchar(255) NOT NULL DEFAULT 'Unknown',
+     column_name varchar(255) NOT NULL DEFAULT 'Unknown',
+     column_cardinality_count INT NOT NULL DEFAULT 0,
+     created_at timestamp NOT NULL DEFAULT now() );`
 
-`vsql> create table test.tmp_column_cardinality (`
-
-`table_name varchar(255) NOT NULL DEFAULT 'Unknown',`
-
-`column_name varchar(255) NOT NULL DEFAULT 'Unknown',`
-
-`column_cardinality_count INT NOT NULL DEFAULT 0,`
-
-`created_at timestamp NOT NULL DEFAULT now() );`
-
-`-- show the table definition`
-
- `vsql> select export_objects('','test.tmp_column_cardinality'); `
+    `-- show the table definition
+    vsql> select export_objects('','test.tmp_column_cardinality'); `
 
 # Table definition
 
