@@ -239,7 +239,8 @@ FROM (
  SELECT client_id, country_id, date_id, batch_id --, created_at
  , COUNT(*) AS rep_count 
  FROM test.agg_event_by_client_geo_day 
- GROUP BY 1 , 2, 3, 4 -- , 5
+ GROUP BY 1 , 2, 3, 4 
+-- , 5
 ) q;
 
 /*
