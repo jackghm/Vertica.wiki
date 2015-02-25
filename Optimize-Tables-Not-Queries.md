@@ -245,8 +245,8 @@ FROM (
 -- , 5
 
 ) q;
+`
 
-/*
 Using the above query we can see that our AVG() Repetition count is 1.6.
 Note that our contrived table really has to few rows to get an accurate measure of the column cardinality, so I recommend using a reasonable sampling of data from a pre-optimized table.
 The average repetition count of all columns in the group by should be > 10.
@@ -267,6 +267,7 @@ there may be times you need to do a DELETE operation like cleaning up failed bat
 
 NOTE: this last, high cardinality column, is not used in our AVG(Rep_count) checking, 
 so our final ORDER BY clause should be:
+
 ORDER BY client_id, country_id, date_id, batch_id, created_at
 
 Note: Vertica will only compress OR encode a column (not both). 
@@ -274,7 +275,7 @@ Note: Vertica will only compress OR encode a column (not both).
 Varchar and Char columns will benefit from compression.
 While Vertica offers many encoding types, in all the testing I have done, only RLE is beneficial for PERF (and also storage).
 Given all of this information you now know why the ORDER BY is critical to performance and storage.
-*/
+
 
 # Query Performance
 
@@ -282,8 +283,6 @@ After you have INSERTED or DELETED a significant amount of data in your table yo
 Check out this late night tweet I sent 
 [Query Perf with updated statistics](https://twitter.com/_jg/status/265718921288634368) 
 
-Note: The we have a Maintenance job that does this for you. But if you need to run it manually
+Note: We have a nightly maintenance job that runs ANALYZE_STATISTICS on every schema. But if you need to run it manually
 
-vsql> SELECT ANALYZE_STATISTICS('schema.TableName'); 
-
-`
+`vsql> SELECT ANALYZE_STATISTICS('schema.TableName');` 
