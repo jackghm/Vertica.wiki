@@ -221,16 +221,19 @@ test.agg_event_by_client_geo_day date_id 2
 test.agg_event_by_client_geo_day batch_id 3 
 test.agg_event_by_client_geo_day * 10 
 test.agg_event_by_client_geo_day created_at 10
+
 /*
 
 From these results we can see that our recommended ORDER BY column sequence should be; client_id, country_id, date_id, batch_id, created_at
 
 HOWEVER, we need to ensure that we don't create to many columns in the ORDER BY list. 
 There is no maximum number of columns we can have, but there is an upper bound of the column list based on what is called "the AVERAGE repetition count".
+
 The average repetition count of all columns in the ORDER BY clause should be > than 10, but keep in mind that columns with a very low cardinality count like 1 (every row is the same) will throw off the average count.
 For very low cardinality columns just include them in the order by and encode RLE.
 OK, that's just confusing! Let's see how we determine this AVG().
 */
+
 SELECT AVG(rep_count) 
 FROM (
  SELECT client_id, country_id, date_id, batch_id --, created_at
