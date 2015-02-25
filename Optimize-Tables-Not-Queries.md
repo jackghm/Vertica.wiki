@@ -1,13 +1,12 @@
-**The following Wiki will help you with understanding how Vertica tables are defined, but more importantly how to define Vertica tables that are optimized for disk storage, query performance, and data removal.**
+**The following Wiki will help you with understanding how Vertica tables are defined, but more importantly how to define Vertica tables that are optimized for disk storage, query performance, and deletes.**
 
-In the event you find this information helpful, after you have a number of large tables that need optimizing, I will post another Wiki or Gist on how I go about moving large table (Billions of rows) to optimized table defs.
+In the event you find this information helpful, but you have a number of large tables that need optimizing, I will post another Wiki or Gist on how I go about moving large tables (Billions of rows) into optimized table defs.
 
 **How I came upon this method**
 
-This post comes from years of experience analyzing queries and doing a *lot* of table def tuning. I came upon this method while I was the manager of the Analytics Data Warehouse team at Twitter where we had a pretty big Vertica cluster :-)
-
-I chose a breadth of query_request queries from users, tools, and jobs that did SELECT, COPY, INSERT, and DELETE on very large tables and then used a "scientific" method of running several iterations of the DML against the unoptimized table as a baseline, then ran the same against several optimized tables defs.
-Yes, I have used the Database Designer but I find the following method to be more comprehensive and precise. Of course, with both methods there are always questions you should ask yourself. Like, even though this column is not an RLE candidate, should I include this column in the Order By so it is sorted since it is used in joins.
+I came upon this method while I was the manager of the Analytics Data Warehouse team at Twitter where we had a pretty big Vertica cluster :-) 
+I chose a breadth of query_request queries from users, tools, and jobs that did SELECT, COPY, INSERT, and DELETE on very large tables. Using a "scientific" method of running several iterations of the queries against the unoptimized table as a baseline, I then ran the same queries against several optimized tables defs.
+I have used the Database Designer but I find the following method to be more comprehensive and precise. Of course, with both methods there are always questions you should ask yourself. For instance, even though a column is not an RLE candidate, should I include it in the `Order By` so it will be sorted since it is used in joins.
 # Conventions
 For HP-Vertica commands using the Command Line Interface (CLI) identifier 
 
@@ -18,8 +17,7 @@ SQL
 * /* a SQL comment block */
 * [optional]
 
-# tl;dr 
-To create optimized tables I recommend reading the rest of this Wiki, but if you need a simple test table, here is an example. 
+Let's start with creating a simple table that we will use later
 
 -- create a test schema so we do not pollute our production schemas
 
