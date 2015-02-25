@@ -240,7 +240,9 @@ FROM (
  , COUNT(*) AS rep_count 
  FROM test.agg_event_by_client_geo_day 
  GROUP BY 1 , 2, 3, 4 
+
 -- , 5
+
 ) q;
 
 /*
