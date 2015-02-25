@@ -249,7 +249,7 @@ FROM (
 /*
 Using the above query we can see that our AVG() Repetition count is 1.6.
 Note that our contrived table really has to few rows to get an accurate measure of the column cardinality, so I recommend using a reasonable sampling of data from a pre-optimized table.
-The average repetition count of all columns in the group by should be < 10.
+The average repetition count of all columns in the group by should be > 10.
 So we can continue adding columns based on the cardinality ordering until our AVG(rep_count) is >10.
 
 In our case it's safe to assume that with more data our ORDER BY should be; client_id, country_id, date_id, batch_id
