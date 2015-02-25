@@ -278,7 +278,9 @@ Given all of this information you now know why the ORDER BY is critical to perfo
 
 # Query Performance
 
-After you have INSERTED or DELETED a significant amount of data in your table you will want to update the table statistics to improve query plans/performance
+After you have INSERTED or DELETED a significant amount of data in your table you will need to update the table statistics to improve query plans/performance. Updating statistics can not be underestimated. I have seen unfathomable improvement in query plans as a result. 
+Check out this late night tweet I sent 
+[Query Perf with updated statistics](https://twitter.com/_jg/status/265718921288634368) 
 
 Note: The we have a Maintenance job that does this for you. But if you need to run it manually
 
