@@ -1,12 +1,17 @@
-**The following Wiki will help you with understanding how Vertica tables are defined, but more importantly how to define Vertica tables that are optimized for disk storage, query performance, and deletes.**
+**The following Wiki will help you understand how Vertica tables are defined, but more importantly how to define Vertica tables that are optimized for disk storage, query performance, and deletes**
 
-In the event you find this information helpful, but you have a number of large tables that need optimizing, I will post another Wiki or Gist on how I go about moving large tables (Billions of rows) into optimized table defs.
+In the event you find this information helpful, but you have a number of large tables that need optimizing, I will post another Wiki or Gist on how I go about moving large tables (Billions of rows) into optimized table defs
 
 **How I came upon this method**
 
-I came upon this method while I was the manager of the Analytics Data Warehouse team at Twitter where we had a pretty big Vertica cluster :-) 
-I chose a breadth of query_request queries from users, tools, and jobs that did SELECT, COPY, INSERT, and DELETE on very large tables. Using a "scientific" method of running several iterations of the queries against the unoptimized table as a baseline, I then ran the same queries against several optimized tables defs.
+I came upon this method while I was the manager of the Analytics Data Warehouse team at Twitter where we had a pretty big Vertica cluster :-) After spending a lot of time running analyze and profile on queries that take a long time to execute, I discovered that optimizing the tables was a better solution.
+
+See this Gist for VSQL to show query request times by user [Vertica Query request times over time by user](https://gist.github.com/jackghm/7747a0c00ea595f5cab8)
+
+I chose a breadth of query_request queries from users, tools, and jobs running SELECT, COPY, INSERT, and DELETE on very large tables. Using a "scientific" method of running several iterations of queries against the unoptimized table as a baseline, I then ran the same queries against several optimized tables defs.
+
 I have used the Database Designer but I find the following method to be more comprehensive and precise. Of course, with both methods there are always questions you should ask yourself. For instance, even though a column is not an RLE candidate, should I include it in the `Order By` so it will be sorted since it is used in joins.
+
 # Conventions
 For HP-Vertica commands using the Command Line Interface (CLI) identifier 
 
