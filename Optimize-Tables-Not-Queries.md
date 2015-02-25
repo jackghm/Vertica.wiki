@@ -210,6 +210,7 @@ INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardina
 INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, '*' as column_name, count(1) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit;
 
 -- Let's see the results of our column cardinality
+
 vsql> select table_name, column_name, column_cardinality_count from test.tmp_column_cardinality order by 1, 3 asc;
 
 table_name column_name column_cardinality_count 
@@ -221,4 +222,49 @@ test.agg_event_by_client_geo_day batch_id 3
 test.agg_event_by_client_geo_day * 10 
 test.agg_event_by_client_geo_day created_at 10
 /*
+
+From these results we can see that our recommended ORDER BY column sequence should be; client_id, country_id, date_id, batch_id, created_at
+
+HOWEVER, we need to ensure that we don't create to many columns in the ORDER BY list. 
+There is no maximum number of columns we can have, but there is an upper bound of the column list based on what is called "the AVERAGE repetition count".
+The average repetition count of all columns in the ORDER BY clause should be > than 10, but keep in mind that columns with a very low cardinality count like 1 (every row is the same) will throw off the average count.
+For very low cardinality columns just include them in the order by and encode RLE.
+OK, that's just confusing! Let's see how we determine this AVG().
+*/
+SELECT AVG(rep_count) 
+FROM (
+ SELECT client_id, country_id, date_id, batch_id --, created_at
+ , COUNT(*) AS rep_count 
+ FROM test.agg_event_by_client_geo_day 
+ GROUP BY 1 , 2, 3, 4 -- , 5
+) q;
+
+/*
+Using the above query we can see that our AVG() Repetition count is 1.6.
+Note that our contrived table really has to few rows to get an accurate measure of the column cardinality, so I recommend using a reasonable sampling of data from a pre-optimized table.
+If our average rep count is < 10 we would remove the last column (the highest cardinality), from the above group by, and then check our AVG(rep_count),
+and continue to do this until our AVG(rep_count) is >10.
+
+In our case it's safe to assume that with more data our ORDER BY should be; client_id, country_id, date_id, batch_id
+NOTE: all of the low cardinality columns in your ORDER BY should be RLE Encoded. 
+
+In fact, an ENCODING RLE column only has a benefit if it is included in the ORDER BY clause of your projection.
+RLE columns MUST be in the ORDER BY clause since they are sorted.
+
+HP-Vertica also recommends that you add a last column in the ORDER BY clause that is a very HIGH cardinality column.
+WAIT! WHAT? That runs counter to our analysis so far!?!
+
+The reason for this recommendation, is that Vertica needs a highly selective column when doing DELETE operations.
+Even though we PARTITIONed our table for faster drop partition operations, 
+there may be times you need to do a DELETE operation like cleaning up failed batches (batch_id).
+
+NOTE: this last, high cardinality column, is not used in our AVG(Rep_count) checking, 
+so our final ORDER BY clause should be:
+ORDER BY client_id, country_id, date_id, batch_id, created_at
+Note: Vertica will only compress OR encode a column (not both). 
+Varchar and Char columns will benefit from compression.
+While Vertica offers many encoding types, in all the testing I have done, only RLE is beneficial for PERF (and also storage).
+Given all of this information you now know why the ORDER BY is critical to performance and storage.
+*/
+
 `
