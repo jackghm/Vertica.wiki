@@ -93,7 +93,7 @@ This contrived table is used by the Analytics team to do ad-hoc queries, as well
 "**Where**" data is stored
 * Data is distributed across cluster nodes by segmenting data using a hash key
 * The goal of segmenting tables is to distribute data evenly across database nodes in the cluster, so that all nodes can participate in query execution
-* Since the Primary key (or AK) uniquely identifies every row in a table, these columns typically make a good hash key. Until they don't ;-) More on that in a future best practices Wiki.
+* Since the Primary Key (or AK) uniquely identifies every row in a table, these columns typically make a good hash key. Until they don't ;-) More on that in a future best practice Wiki on data locality.
 
 # PARTITION
 "**How**" data is stored
@@ -101,18 +101,23 @@ This contrived table is used by the Analytics team to do ad-hoc queries, as well
 * Partitioning attempts to introduce hot spots within the node, providing a convenient way to quickly drop data (e.g., DROP PARTITION) and reclaim disk space
 * Partitioning also improves query performance by enabling predicate pruning and parallelism across the cluster
 * In our example, the `date_id` makes a good PARTITION column for a number of reasons;
-** Dropping a partition is a very fast operation in Vertica (vs. DELETE), so if we need to rerun a job we can simply drop a day(s) partition and then re-import (INSERT) those day(s) records. 
-**This is also a good model for idempotent jobs. A good rule of thumb is to partition on a column value that matches the *batch of records* you import with your job (e.g., Inserting data by day)
 
-Note: Vertica has an upper bound of 1024 partitions (1,024 days in our example). 
+** Dropping a partition is a very fast operation in Vertica (vs. DELETE). A DROP PARTITION simply deletes a file on disk. Whereas, a DELETE marks individual rows as deleted and compaction happens when a purge operation occurs. 
+If we need to rerun a job we can simply drop a day(s) partition and then re-import those day(s) records. 
+This is a good model for **idempotent** jobs. So a good rule of thumb is to partition on a column that matches the time frame of *batch of records* you import with your job (e.g., COPY/INSERT data by day)
+
+**Note**: Vertica has an upper bound of 1024 partitions (1,024 days in our example). 
 
 # Primary Key (PK)
-In order to support fast bulk loading into your tables, Vertica, unlike MySQL or other RDBMS, does *not* enforce Unique key constraints on INSERT. 
+In order to support fast bulk loading into your tables, Vertica, unlike MySQL or other RDBMS, does *not* enforce Unique key constraints on INSERT
 
 So why have a PK on every Vertica table?
-The Primary Key definition allows you to run ANALYZE_CONSTRAINTS() to find duplicate key violations. Without a PK you can't identify and remove duplicate rows in your table.
-The PK also gives the optimizer better information for producing query execution plans and the PK is also likely the best Hash key to use for SEGMENTING your data 
-Note: You typically find duplicate rows in Vertica when a join fails
+The Primary Key definition allows you to run ANALYZE_CONSTRAINTS() to find duplicate key violations. Without a PK you can't identify and remove duplicate rows in your table. 
+
+**Side note** - Another reason why you should have aggregate tables for BI/BA that does `count(distict column_name))`
+
+The PK also gives the optimizer better information for producing query execution plans and as mentioned, the PK is also _likely_ the best Hash key to use for SEGMENTING your data 
+**Note**: You typically find duplicate rows in Vertica when a join fails. A fine time to find out - NOT!
 
 # ORDER BY And Cardinality
 
