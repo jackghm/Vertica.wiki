@@ -249,14 +249,14 @@ FROM (
 /*
 Using the above query we can see that our AVG() Repetition count is 1.6.
 Note that our contrived table really has to few rows to get an accurate measure of the column cardinality, so I recommend using a reasonable sampling of data from a pre-optimized table.
-If our average rep count is < 10 we would remove the last column (the highest cardinality), from the above group by, and then check our AVG(rep_count),
-and continue to do this until our AVG(rep_count) is >10.
+The average repetition count of all columns in the group by should be < 10.
+So we can continue adding columns based on the cardinality ordering until our AVG(rep_count) is >10.
 
 In our case it's safe to assume that with more data our ORDER BY should be; client_id, country_id, date_id, batch_id
 NOTE: all of the low cardinality columns in your ORDER BY should be RLE Encoded. 
 
 In fact, an ENCODING RLE column only has a benefit if it is included in the ORDER BY clause of your projection.
-RLE columns MUST be in the ORDER BY clause since they are sorted.
+That is, RLE columns MUST be in the ORDER BY clause since they are sorted.
 
 HP-Vertica also recommends that you add a last column in the ORDER BY clause that is a very HIGH cardinality column.
 WAIT! WHAT? That runs counter to our analysis so far!?!
@@ -268,7 +268,9 @@ there may be times you need to do a DELETE operation like cleaning up failed bat
 NOTE: this last, high cardinality column, is not used in our AVG(Rep_count) checking, 
 so our final ORDER BY clause should be:
 ORDER BY client_id, country_id, date_id, batch_id, created_at
+
 Note: Vertica will only compress OR encode a column (not both). 
+
 Varchar and Char columns will benefit from compression.
 While Vertica offers many encoding types, in all the testing I have done, only RLE is beneficial for PERF (and also storage).
 Given all of this information you now know why the ORDER BY is critical to performance and storage.
