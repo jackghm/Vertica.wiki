@@ -104,4 +104,44 @@ ORDER BY client_id, date_id, country_id, batch_id
 SEGMENTED BY hash(date_id, client_id, country_id) ALL NODES KSAFE 1;
 
 -- Note: Vertica will implicitly create a buddy projection offset by 1, when the first row is inserted into this table
+
 -- Note: for Dimension tables the super PROJECTION will likely be UNSEGMENTED ALL NODES since all of the physical data is on every node and there is no need for a hash(key)`
+
+# PROJECTION
+"What" data is stored
+* The Vertica physical table definition and the *column* storage is managed through Projections. 
+Every Vertica table needs one projection (a Super Projection) which is defined with every column in the table
+
+# SEGMENTED
+
+"Where" data is stored
+* Data is distributed across cluster nodes by segmenting data using a hash key
+* The goal of segmenting tables is to distribute data evenly across database nodes in the cluster, so that all nodes can participate in query execution
+* Since the Primary key (or Unique Constraint) uniquely identifies every row in a table, these columns make a good hash key. Until they don't (smile) More on that in a future best practices Wiki.
+
+# PARTITION
+"How" data is stored
+* Partitioning specifies how data is organized on individual nodes
+* Partitioning attempts to introduce hot spots within the node, providing a convenient way to quickly drop data (e.g., DROP PARTITION) and reclaim disk space
+* Partitioning also improves query performance by enabling predicate pruning and parallelism across the cluster
+* In our example, the `date_id` makes a good PARTITION column for a number of reasons;
+* Dropping a partition is a very fast operation in Vertica (vs. DELETE), so if we need to rerun a job we can simply drop a day(s) partition and then re-import (INSERT) those day(s) records. 
+This is also a good model for idempotent jobs. A good rule of thumb is to partition on a column value that matches the *batch of records* you import with your job (e.g., Inserting data by day)
+** Note: Vertica has an upper bound of 1024 partitions (1,024 days in our example). 
+Primary Key (PK)
+In order to support fast bulk loading into your tables, Vertica, unlike MySQL or other RDBMS, does *not* enforce Unique key constraints on INSERT. 
+So why have a PK on every Vertica table?
+The Primary Key definition allows you to run ANALYZE_CONSTRAINTS() to find duplicate key violations. Without a PK you can't identify and remove duplicate rows in your table.
+The PK also gives the optimizer better information for producing query execution plans and the PK is also likely the best Hash key to use for SEGMENTING your data 
+** Note: You typically find duplicate rows in Vertica when a join fails
+ORDER BY And Cardinality
+
+# "How" data is ordered
+In Vertica, the columns in your ORDER BY clause are used to help optimize query performance. The ORDER BY shares some behaviors similar to a MySQL Key/Index
+The sort order optimizes for a specific query or commonalities in a class of queries based on the query predicate
+The ORDER BY clause specifies a projection's sort order, which localizes logically grouped values so that a disk READ, can pick up many results at once
+The best sort orders are determined by query WHERE clauses
+For example, if a projection's sort order is (x, y), and the query's WHERE clause specifies (x=1 AND y=2), all of the needed data is found together in the sort order, so the query runs almost instantaneously
+In general, if you don't filter or group by a column, you don't need it in the ORDER BY clause. So in our example you'll note that we did not include a few columns. That said, we will discuss why you might include a column anyway.
+If you do not specify a sort order, HP-Vertica uses the order in which columns are specified in the column definition as the projection's sort order. I always prefer to be explicit in definitions in the event the implicit behavior changes.
+Low cardinality columns used in predicates, should be ordered first, in your ORDER BY column list. This is a VERY IMPORTANT part of optimizing your table/queries
