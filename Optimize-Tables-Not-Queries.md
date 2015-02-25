@@ -15,26 +15,23 @@ Note that I have used the Database Designer, but I find the following method to 
 # Conventions
 For HP-Vertica commands using the Command Line Interface (CLI) 
 
-vsql> 
+    `vsql>` 
 
-SQL
 * a double dash "--" starts a single line comment
 * /* a SQL comment block */
 * [optional]
 
 Let's start with creating a simple table that we will use later
 
--- create a test schema so we do not pollute our production schemas
-
-    `vsql> create schema if not exists test;
+    `-- create a test schema so we do not pollute our production schemas
+     vsql> create schema if not exists test;
      vsql> create table test.tmp_column_cardinality (
      table_name varchar(255) NOT NULL DEFAULT 'Unknown',
      column_name varchar(255) NOT NULL DEFAULT 'Unknown',
      column_cardinality_count INT NOT NULL DEFAULT 0,
      created_at timestamp NOT NULL DEFAULT now() );`
-
-    `-- show the table definition
-    vsql> select export_objects('','test.tmp_column_cardinality'); `
+     -- show the table definition
+     vsql> select export_objects('','test.tmp_column_cardinality'); `
 
 # Table definition
 
@@ -89,14 +86,14 @@ This contrived table is used by the Analytics team to do ad-hoc queries, as well
 # PROJECTION
 "**What**" data is stored
 * The Vertica physical table definition and the *column* storage is managed through Projections. 
-Every Vertica table needs one projection (a Super Projection) which is defined with every column in the table
+* Every Vertica table needs one projection (a Super Projection) which is defined with every column in the table
 
 # SEGMENTED
 
 "**Where**" data is stored
 * Data is distributed across cluster nodes by segmenting data using a hash key
 * The goal of segmenting tables is to distribute data evenly across database nodes in the cluster, so that all nodes can participate in query execution
-* Since the Primary key (or Unique Constraint) uniquely identifies every row in a table, these columns make a good hash key. Until they don't (smile) More on that in a future best practices Wiki.
+* Since the Primary key (or AK) uniquely identifies every row in a table, these columns typically make a good hash key. Until they don't ;-) More on that in a future best practices Wiki.
 
 # PARTITION
 "**How**" data is stored
