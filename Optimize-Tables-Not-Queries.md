@@ -185,6 +185,7 @@ commit;
 select * from test.agg_event_by_client_geo_day order by date_id;
 
 -- Now we want to use our 'tmp_column_cardinality' table to hold the distinct counts of our table data for each column
+
 -- Let's delete any data we may have inserted in previous samplings
 DELETE FROM test.tmp_column_cardinality where table_name = 'test.agg_event_by_client_geo_day';commit;
 
@@ -272,5 +273,13 @@ Varchar and Char columns will benefit from compression.
 While Vertica offers many encoding types, in all the testing I have done, only RLE is beneficial for PERF (and also storage).
 Given all of this information you now know why the ORDER BY is critical to performance and storage.
 */
+
+# Query Performance
+
+After you have INSERTED or DELETED a significant amount of data in your table you will want to update the table statistics to improve query plans/performance
+
+Note: The we have a Maintenance job that does this for you. But if you need to run it manually
+
+vsql> SELECT ANALYZE_STATISTICS('schema.TableName'); 
 
 `
