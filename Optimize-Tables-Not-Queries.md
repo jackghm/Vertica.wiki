@@ -127,6 +127,7 @@ Every Vertica table needs one projection (a Super Projection) which is defined w
 * In our example, the `date_id` makes a good PARTITION column for a number of reasons;
 ** Dropping a partition is a very fast operation in Vertica (vs. DELETE), so if we need to rerun a job we can simply drop a day(s) partition and then re-import (INSERT) those day(s) records. 
 **This is also a good model for idempotent jobs. A good rule of thumb is to partition on a column value that matches the *batch of records* you import with your job (e.g., Inserting data by day)
+
 Note: Vertica has an upper bound of 1024 partitions (1,024 days in our example). 
 
 # Primary Key (PK)
@@ -155,15 +156,18 @@ Low cardinality columns used in predicates, should be ordered first, in your ORD
 
 This is a VERY IMPORTANT part of optimizing your table/queries
 
-`/*
+`
+/*
 Here is an example of how you can determine the column cardinality of a Vertica table which is used to determine the ORDER BY column sequence/ordering.
 You can use this same method on a MySQL table, or other data source, for tables you plan to move to Vertica.
 We will use the sample tables we showed above for creating an optimized Vertica Table
-The `agg_event_by_client_geo_day` table will represent the equivilent table you would optimize
+The 'agg_event_by_client_geo_day' table will represent the equivalent table you would optimize
 Let's insert some sample data to work with
 */
+
 vsql>
 start transaction;
+
 insert into test.agg_event_by_client_geo_day values (20140601, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1001);
 insert into test.agg_event_by_client_geo_day values (20140601, 1, 'US', 1000, 2000, 30000, 60000, now() - RANDOM(), 1001);
 insert into test.agg_event_by_client_geo_day values (20140601, 1, 'GB', 1001, 2000, 30000, 60000, now() - RANDOM(), 1001);
@@ -180,9 +184,10 @@ commit;
 -- review our sample data
 select * from test.agg_event_by_client_geo_day order by date_id;
 
--- Now we want to use our `tmp_column_cardinality` table to hold the distinct counts of our table data for each column. 
+-- Now we want to use our 'tmp_column_cardinality' table to hold the distinct counts of our table data for each column
 -- Let's delete any data we may have inserted in previous samplings
 DELETE FROM test.tmp_column_cardinality where table_name = 'test.agg_event_by_client_geo_day';commit;
+
 select * from test.tmp_column_cardinality; -- should be an empty table
 -- We will generate the SQL that will insert distinct row counts into our cardinality table.
 
@@ -194,6 +199,7 @@ NOTE that only SELECT query predicate columns (the WHERE clause) that will be us
 need to be optimized and included in our ORDER BY clause.
 Therefor, we are going to ignore the "count" columns (e.g., uu_day, event_cnt_day) and only run the following generated SQL from the above command
 */
+
 vsql>
 INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'date_id' as column_name, count(distinct date_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
 INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'client_id' as column_name, count(distinct client_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
@@ -202,8 +208,10 @@ INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardina
 INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, 'batch_id' as column_name, count(distinct batch_id) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit; 
 -- You can also run the following INSERT to get a comparison of the uniqueness (cardinality) of your columns
 INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, '*' as column_name, count(1) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit;
+
 -- Let's see the results of our column cardinality
 vsql> select table_name, column_name, column_cardinality_count from test.tmp_column_cardinality order by 1, 3 asc;
+
 table_name column_name column_cardinality_count 
 -------------------------------- ----------- ------------------------ 
 test.agg_event_by_client_geo_day client_id 2 
