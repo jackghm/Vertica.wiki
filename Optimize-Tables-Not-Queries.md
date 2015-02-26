@@ -270,4 +270,5 @@ But if you need to run it manually
 I hope people find this Wiki helpful. I wish every system I inherited was optimized/modeled correctly from the start. I'll never get back those months of my life I spent migrating databases. Please do yourself and your successor a favor and take to heart the guidance above, before you make those 3 envelopes.
 
 Mahalo
+
 JackG 
