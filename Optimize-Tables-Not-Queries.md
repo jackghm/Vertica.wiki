@@ -6,7 +6,7 @@ In the event you find this information helpful, but you have a number of large t
 
 I came upon this method while I was the manager of the Analytics Data Warehouse team at Twitter where we had a pretty big Vertica cluster :-) After spending a lot of time running analyze and profile on queries that take a long time to execute, I discovered that optimizing the tables was a better solution.
 
-See this Gist for VSQL to show query request times by user [Vertica Query requests over time by user](https://gist.github.com/jackghm/7747a0c00ea595f5cab8)
+See this Gist [Vertica Query requests over time by user](https://gist.github.com/jackghm/7747a0c00ea595f5cab8) for VSQL that shows query request times by user 
 
 I chose a breadth of `v_monitor.query_request` queries from users, tools, and jobs running SELECT, COPY, INSERT, and DELETE on very large tables. Using a "scientific" method of running several iterations of queries against the unoptimized table as a baseline, I then ran the same queries against several optimized tables defs.
 
