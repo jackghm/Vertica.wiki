@@ -139,7 +139,6 @@ For example, if a projection's sort order is (x, y), and the query's WHERE claus
 * If you do not specify a sort order, HP-Vertica uses the order in which columns are specified in the column definition as the projection's sort order. I always prefer to be explicit in definitions in the event the implicit behavior changes.
 
 * **Low cardinality columns used in predicates, should be ordered first, in your ORDER BY column list**
-
 _**This is a VERY IMPORTANT part of optimizing your table/queries**_
 
 
@@ -161,21 +160,23 @@ _**This is a VERY IMPORTANT part of optimizing your table/queries**_
      insert into test.agg_event_by_client_geo_day values (20140602, 1, 'US', 1001, 2000, 30000, 60000, now() - RANDOM(), 1003);
      insert into test.agg_event_by_client_geo_day values (20140602, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1003);
      insert into test.agg_event_by_client_geo_day values (20140602, 2, 'GB', 1002, 2000, 30000, 60000, now() - RANDOM(), 1003);
-     commit;
-     -- review our sample data
-     select * from test.agg_event_by_client_geo_day order by date_id;
-     -- Now we want to use our 'tmp_column_cardinality' table to hold the distinct counts of our table data for each column
-     -- Let's delete any data we may have inserted in previous samplings
-     DELETE FROM test.tmp_column_cardinality where table_name = 'test.agg_event_by_client_geo_day';commit;
-     select * from test.tmp_column_cardinality; -- should be an empty table
+     commit;`
+     `-- review our sample data
+     select * from test.agg_event_by_client_geo_day order by date_id;`
      
-     -- We will generate the SQL that will insert distinct row counts into our cardinality table.
+_Now we want to use our 'tmp_column_cardinality' table we created earlier to hold the distinct counts of our table data for each column_
+
+     `-- Let's delete any data we may have inserted in previous samplings
+     DELETE FROM test.tmp_column_cardinality where table_name = 'test.agg_event_by_client_geo_day';commit;
+     select * from test.tmp_column_cardinality; -- should be an empty table`
+     
+     `-- We will _generate_ the SQL that we will then use to insert distinct row counts into our cardinality table. Using SQL to generate SQL #ProStyle ;-)
      select 'INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select ' || '''test.agg_event_by_client_geo_day''' || ' as table_name, ''' || column_name || ''' as column_name, count(distinct ' || column_name ||') as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit;' from v_catalog.columns where table_schema = 'test' and table_name = 'agg_event_by_client_geo_day' limit 1000;`
 
 
-Take the SQL INSERT statements that were just generated from the command above, and run them in vsql. 
-NOTE that only SELECT query predicate columns (the WHERE clause) that will be used to query your table 
-need to be optimized and included in our ORDER BY clause.
+Take the SQL INSERT statements that were just generated from the command above and run them in vsql 
+_NOTE that only SELECT query predicate columns (the WHERE clause) that will be used to query your table _
+_need to be optimized and included in our ORDER BY clause._
 Therefor, we are going to ignore the "count" columns (e.g., uu_day, event_cnt_day) and only run the following generated SQL from the above command
 
 
@@ -189,8 +190,8 @@ Therefor, we are going to ignore the "count" columns (e.g., uu_day, event_cnt_da
 INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select 'test.agg_event_by_client_geo_day' as table_name, '*' as column_name, count(1) as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit;`
 
     `-- Let's see the results of our column cardinality
-     vsql> select table_name, column_name, column_cardinality_count from test.tmp_column_cardinality order by 1, 3 asc;
-     table_name column_name column_cardinality_count 
+     vsql> select table_name, column_name, column_cardinality_count from test.tmp_column_cardinality order by 1, 3 asc;`
+    `table_name column_name column_cardinality_count 
      -------------------------------- ----------- ------------------------ 
      test.agg_event_by_client_geo_day client_id 2 
      test.agg_event_by_client_geo_day country_id 2 
@@ -201,11 +202,11 @@ INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardina
 
 From these results we can see that our recommended ORDER BY column sequence should be; client_id, country_id, date_id, batch_id, created_at
 
-HOWEVER, we need to ensure that we don't create to many columns in the ORDER BY list. 
-There is no maximum number of columns we can have, but there is an upper bound of the column list based on what is called "the AVERAGE repetition count".
+**_HOWEVER_**, we need to ensure that we don't create to many columns in the ORDER BY list. 
+There is no maximum number of columns we can have, but there is an upper bound for performance reasons of the column list based on what is called "the AVERAGE repetition count". Good luck finding that with the awesome search capabilities of the Vertica docs ;-)
 
-The average repetition count of all columns in the ORDER BY clause should be > than 10, but keep in mind that columns with a very low cardinality count like 1 (every row is the same) will throw off the average count.
-For very low cardinality columns just include them in the order by and encode RLE.
+The average repetition count of all columns in the ORDER BY clause should be > than 10 (a magic number), but keep in mind that columns with a very low cardinality count like 1 (every row is the same) will throw off the average count.
+For very low cardinality columns just include them in the order by and ENCODING RLE.
 OK, that's just confusing! Let's see how we determine this AVG().
 
 
@@ -218,20 +219,23 @@ OK, that's just confusing! Let's see how we determine this AVG().
      -- , 5
      ) q;`
 
-Using the above query we can see that our AVG() Repetition count is 1.6.
-Note that our contrived table really has to few rows to get an accurate measure of the column cardinality, so I recommend using a reasonable sampling of data from a pre-optimized table.
-The average repetition count of all columns in the group by should be > 10.
-So we can continue adding columns based on the cardinality ordering until our AVG(rep_count) is >10.
+Using the above query we can see that our AVG() repetition count is 1.6. Clearly less than 10. Doh!
+But our contrived table really has too few rows to get an accurate measure of the column cardinality :-( 
+I recommend using a reasonable large sampling or all data from a pre-optimized table when doing your group by.
 
-In our case it's safe to assume that with more data our ORDER BY should be; client_id, country_id, date_id, batch_id
-NOTE: all of the low cardinality columns in your ORDER BY should be RLE Encoded. 
+The average repetition count of all columns in the group by should be > 10. If you find that your AVG(rep_count) is > 10 using n-Columns, you can keep adding columns to your AVG rep count query until you drop below 10. 
+Once you drop below the magic number of 10, you can _not_ include the column in your ORDER BY clause.
 
-In fact, an ENCODING RLE column only has a benefit if it is included in the ORDER BY clause of your projection.
-That is, RLE columns MUST be in the ORDER BY clause since they are sorted.
+Note: I have had very wide tables with up to 30 columns in my ORDER BY clause. Given the fact that these columns are also RLE encoded I have saved Terabytes of storage space and significantly improved write and read throughput!
+
+In our sample it's safe to assume that with more data our ORDER BY should be; client_id, country_id, date_id, batch_id
+
+> **NOTE**: all of the low cardinality columns in your ORDER BY should be RLE Encoded. 
+> In fact, an ENCODING RLE column only has a benefit if it is included in the ORDER BY clause of your projection.
+> That is, RLE columns MUST be in the ORDER BY clause since they are sorted.
 
 HP-Vertica also recommends that you add a last column in the ORDER BY clause that is a very HIGH cardinality column.
-WAIT! WHAT? That runs counter to our analysis so far!?!
-
+WAIT! WHAT? That runs counter to our analysis so far!?! There is always an exception to the rule.
 The reason for this recommendation, is that Vertica needs a highly selective column when doing DELETE operations.
 Even though we PARTITIONed our table for faster drop partition operations, 
 there may be times you need to do a DELETE operation like cleaning up failed batches (batch_id).
@@ -241,19 +245,29 @@ so our final ORDER BY clause should be:
 
 ORDER BY client_id, country_id, date_id, batch_id, created_at
 
-Note: Vertica will only compress OR encode a column (not both). 
-
+_Note_: Vertica will only compress OR encode a column (not both). 
 Varchar and Char columns will benefit from compression.
-While Vertica offers many encoding types, in all the testing I have done, only RLE is beneficial for PERF (and also storage).
+
+While Vertica offers many encoding types, in all the testing I have done, only RLE is beneficial for PERF and  storage.
+
 Given all of this information you now know why the ORDER BY is critical to performance and storage.
 
 
 # Query Performance
 
-After you have INSERTED or DELETED a significant amount of data in your table you will need to update the table statistics to improve query plans/performance. Updating statistics can not be underestimated. I have seen unfathomable improvement in query plans as a result. 
+When the distribution of data in your table changes significantly, such as, after you have INSERTED or DELETED a significant amount of data in your table, you will need to update the table statistics to improve query plans/performance. 
+**The benefit of updating statistics can not be underestimated.** I have seen unfathomable improvements in query plans as a result. 
+
 Check out this late night tweet I sent 
 [Query Perf with updated statistics](https://twitter.com/_jg/status/265718921288634368) 
 
-Note: We have a nightly maintenance job that runs ANALYZE_STATISTICS on every schema. But if you need to run it manually
+_Note_: We have a nightly maintenance job that runs ANALYZE_STATISTICS on every schema/table. My philosophy is to script myself out of a job.
+
+But if you need to run it manually
 
 `vsql> SELECT ANALYZE_STATISTICS('schema.TableName');` 
+
+I hope people find this Wiki helpful. I wish every system I inherited was optimized/modeled correctly from the start. I'll never get back those months of my life I spent migrating databases. Please do yourself and your successor a favor and take to heart the guidance above, before you make those 3 envelopes.
+
+Mahalo
+JackG 
