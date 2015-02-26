@@ -35,8 +35,8 @@ Let's start with creating a simple table that we will use later
 
 # Table definition
 
-Let's jump right in with a contrived Aggregate table definition. We will then break down the how/why we defined the table the way we did (or you could read from the bottom up :-) )
-This contrived table is used by the Analytics team to do ad-hoc queries, as well as dashboards showing "user event" counts by client and country over time.
+Let's jump in with a contrived Aggregate table definition. We will then break down the how/why we defined the table the way we did (or you could read from the bottom up :-) )
+This contrived table is used by the Analytics (Bi/BA) team to do ad-hoc queries, as well as dashboards showing "user event" counts by client and country over time.
 
     `vsql> create schema if not exists test;
      vsql> create table test.agg_event_by_client_geo_day
@@ -49,11 +49,11 @@ This contrived table is used by the Analytics team to do ad-hoc queries, as well
      uu_ptd int NOT NULL DEFAULT 0, -- unique user count past thirty days
      event_cnt_ptd int NOT NULL DEFAULT 0, -- event count past thirty days
      created_at timestamp NOT NULL DEFAULT now(), -- when this aggregate record was created
-     batch_id int NOT NULL -- a batch identifier from the ETL/Aggregation job process
+     batch_id int NOT NULL -- a batch identifier from the ETL/Aggregation job
      )
      PARTITION BY (date_id); 
-     -- Note that we can only retain ~2.5 years of daily agg data due to the 1024 ROS Container limit. 
-     -- Don't even get me started on merging ROS containers. It does NOT work <-- Vertica please fix this!!!
+     -- Note that by partitioning at a daily granularity, we can only retain ~2.5 years of Agg data due to the Vertica 1024 ROS Container limit
+     -- Don't get me started on merging ROS containers. It does NOT work <-- Vertica please fix this!!!
      ALTER TABLE test.agg_event_by_client_geo_day ADD CONSTRAINT PK_agg_event_by_client_geo_day PRIMARY KEY (date_id, client_id, country_id);
      CREATE PROJECTION test.agg_event_by_client_geo_day_p1
      (
@@ -79,9 +79,11 @@ This contrived table is used by the Analytics team to do ad-hoc queries, as well
      , batch_id
      FROM test.agg_event_by_client_geo_day
      ORDER BY client_id, date_id, country_id, batch_id
-     SEGMENTED BY hash(date_id, client_id, country_id) ALL NODES KSAFE 1;
-     -- Note: Vertica will implicitly create a buddy projection offset by 1, when the first row is inserted into this table
-     -- Note: for Dimension tables the super PROJECTION will likely be UNSEGMENTED ALL NODES since all of the physical data is on every node and there is no need for a hash(key)`
+     SEGMENTED BY hash(date_id, client_id, country_id) ALL NODES KSAFE 1;`
+    
+-- Note: Vertica will implicitly create a buddy projection offset by 1, when the first row is inserted into this table
+
+-- Note: for Dimension tables your super PROJECTION should likely be UNSEGMENTED ALL NODES. Unsegmented means the data is replicated on all nodes in the cluster. Due to data locality, this will allow joins to be more efficient. There is no need for a hash(key) for unsegmented tables
 
 # PROJECTION
 "**What**" data is stored
@@ -93,31 +95,33 @@ This contrived table is used by the Analytics team to do ad-hoc queries, as well
 "**Where**" data is stored
 * Data is distributed across cluster nodes by segmenting data using a hash key
 * The goal of segmenting tables is to distribute data evenly across database nodes in the cluster, so that all nodes can participate in query execution
-* Since the Primary Key (or AK) uniquely identifies every row in a table, these columns typically make a good hash key. Until they don't ;-) More on that in a future best practice Wiki on data locality.
+* Since the Primary Key (or AK) uniquely identifies every row in a table, these columns _typically_ make a good hash key. Until they don't ;-) More on that in a future best practice Wiki on data locality.
 
 # PARTITION
 "**How**" data is stored
 * Partitioning specifies how data is organized on individual nodes
 * Partitioning attempts to introduce hot spots within the node, providing a convenient way to quickly drop data (e.g., DROP PARTITION) and reclaim disk space
 * Partitioning also improves query performance by enabling predicate pruning and parallelism across the cluster
-* In our example, the `date_id` makes a good PARTITION column for a number of reasons;
+* In our example, the `date_id` makes a good PARTITION column for a number of reasons:
 
-** Dropping a partition is a very fast operation in Vertica (vs. DELETE). A DROP PARTITION simply deletes a file on disk. Whereas, a DELETE marks individual rows as deleted and compaction happens when a purge operation occurs. 
-If we need to rerun a job we can simply drop a day(s) partition and then re-import those day(s) records. 
-This is a good model for **idempotent** jobs. So a good rule of thumb is to partition on a column that matches the time frame of *batch of records* you import with your job (e.g., COPY/INSERT data by day)
+** Dropping a partition is a very fast operation in Vertica (vs. DELETE). DROP PARTITION simply deletes a file on disk. Whereas, a DELETE marks individual rows as deleted and compaction happens when a PURGE operation occurs. 
+If we need to rerun a job we can simply drop a day partition and then re-import those day records. 
+This is a good model for **idempotent** jobs. Make ALL jobs idempotent NOW, or you will regret it later! </rant>
+A good rule of thumb is to partition on a column that matches the time frame of *batch of records* you import with your job (e.g., COPY/INSERT data by day)
 
-**Note**: Vertica has an upper bound of 1024 partitions (1,024 days in our example). 
+**Warning**: Vertica has an upper bound of 1024 partitions (1,024 days in our example).
 
 # Primary Key (PK)
-In order to support fast bulk loading into your tables, Vertica, unlike MySQL or other RDBMS, does *not* enforce Unique key constraints on INSERT
+In order to support fast bulk loading into your tables, Vertica, unlike MySQL, does *not* enforce Unique key constraints on INSERT. SAY WHAT?!?
 
 So why have a PK on every Vertica table?
-The Primary Key definition allows you to run ANALYZE_CONSTRAINTS() to find duplicate key violations. Without a PK you can't identify and remove duplicate rows in your table. 
+Without a PK you can't identify and remove duplicate rows in your table. The Primary Key definition also allows you to run ANALYZE_CONSTRAINTS() to find duplicate key violations.  
+
+The PK also gives the optimizer better information for producing query execution plans, and as mentioned, the PK is also _likely_ the best Hash key to use for SEGMENTING your data 
+
+**Note**: You typically find duplicate rows in Vertica when a join fails. A fine time to find out - NOT!
 
 **Side note** - Another reason why you should have aggregate tables for BI/BA that does `count(distict column_name))`
-
-The PK also gives the optimizer better information for producing query execution plans and as mentioned, the PK is also _likely_ the best Hash key to use for SEGMENTING your data 
-**Note**: You typically find duplicate rows in Vertica when a join fails. A fine time to find out - NOT!
 
 # ORDER BY And Cardinality
 
