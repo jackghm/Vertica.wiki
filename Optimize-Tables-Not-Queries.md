@@ -36,7 +36,7 @@ Let's start with creating a simple table that we will use later
 # Table definition
 
 Let's jump in with a contrived Aggregate table definition. We will then break down the how/why we defined the table the way we did (or you could read from the bottom up :-) )
-This contrived table is used by the Analytics (Bi/BA) team to do ad-hoc queries, as well as dashboards showing "user event" counts by client and country over time.
+This contrived table is used by the Analytics (BI/BA) team to do ad-hoc queries, as well as dashboards showing "user event" counts by client and country over time.
 
     `vsql> create schema if not exists test;
      vsql> create table test.agg_event_by_client_geo_day
@@ -127,26 +127,27 @@ The PK also gives the optimizer better information for producing query execution
 
 "**How**" data is ordered
 
-In Vertica, the columns in your ORDER BY clause are used to help optimize query performance. The ORDER BY shares some behaviors similar to a MySQL Key/Index
-The sort order optimizes for a specific query or commonalities in a class of queries based on the query predicate
-The ORDER BY clause specifies a projection's sort order, which localizes logically grouped values so that a disk READ, can pick up many results at once
-The best sort orders are determined by query WHERE clauses (predicates)
+* In Vertica, the columns in your `ORDER BY` clause are used to help optimize query performance. Reread that last sentence
+* The ORDER BY shares some behaviors similar to a MySQL Key/Index
+* The sort order optimizes for a specific query or commonalities in a class of queries based on the query predicate
+* The ORDER BY clause specifies a projection's sort order, which localizes logically grouped values so that a disk READ, can pick up many results at once
+* The best sort orders are determined by query WHERE clauses (predicates)
 
 For example, if a projection's sort order is (x, y), and the query's WHERE clause specifies (x=1 AND y=2), all of the needed data is found together in the sort order, so the query runs almost instantaneously
 
-In general, if you don't filter or group by a column, you don't need it in the ORDER BY clause. So in our example you'll note that we did not include a few columns. That said, we will discuss why you might include a column anyway.
-If you do not specify a sort order, HP-Vertica uses the order in which columns are specified in the column definition as the projection's sort order. I always prefer to be explicit in definitions in the event the implicit behavior changes.
+* In general, if you don't filter or group by a column, you don't need it in the ORDER BY clause. So in our example you'll note that we did not include a few columns. That said, we will discuss why you might include a column anyway.
+* If you do not specify a sort order, HP-Vertica uses the order in which columns are specified in the column definition as the projection's sort order. I always prefer to be explicit in definitions in the event the implicit behavior changes.
 
-Low cardinality columns used in predicates, should be ordered first, in your ORDER BY column list. 
+* **Low cardinality columns used in predicates, should be ordered first, in your ORDER BY column list**
 
-This is a VERY IMPORTANT part of optimizing your table/queries
+_**This is a VERY IMPORTANT part of optimizing your table/queries**_
 
 
-Here is an example of how you can determine the column cardinality of a Vertica table which is used to determine the ORDER BY column sequence/ordering.
-You can use this same method on a MySQL table, or other data source, for tables you plan to move to Vertica.
-We will use the sample tables we showed above for creating an optimized Vertica Table
-The 'agg_event_by_client_geo_day' table will represent the equivalent table you would optimize
-Let's insert some sample data to work with
+> Here is an example of how you can determine the column cardinality of a Vertica table which is used to determine the ORDER BY column sequence/ordering.
+> You can use this same method on a MySQL table, or other data source, for tables you plan to move to Vertica.
+> We will use the sample tables we showed above for creating an optimized Vertica Table
+> The 'agg_event_by_client_geo_day' table will represent the equivalent table you would optimize
+> so let's insert some sample data to work with
 
 
     `vsql> start transaction;
