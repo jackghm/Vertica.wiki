@@ -10,7 +10,7 @@ See this Gist [Vertica Query requests over time by user](https://gist.github.com
 
 I chose a breadth of `v_monitor.query_request` queries from users, tools, and jobs running SELECT, COPY, INSERT, and DELETE on very large tables. Using a "scientific" method of running several iterations of queries against the unoptimized table as a baseline, I then ran the same queries against several optimized tables defs.
 
-Note that I have used the Database Designer, but I find the following method to be more comprehensive and precise. Of course, with either method there are always questions you should ask yourself. For instance, even though a column is not an RLE candidate, should I include it in the `Order By` so it will be sorted since it is used in joins.
+Note that I have used the Database Designer, but I find the following method to be more comprehensive and precise.  I have also used this method on MySQL tables in order to design the best Vertica table def before loading data from MySQL into Vertica. Of course, with either method there are always questions you should ask yourself. For instance, even though a column is not an RLE candidate, should I include it in the `Order By` so it will be sorted since it is used in joins.
 
 # Conventions
 For HP-Vertica commands using the Command Line Interface (CLI) 
