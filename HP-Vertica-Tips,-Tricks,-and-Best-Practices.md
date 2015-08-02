@@ -2,21 +2,28 @@
 ### _Donations are accepted in the form of good quality wine_
 
 This guidance was developed from my years of experience as;
-the Manager of the Twitter Analytics Data Warehouse team, where we had one of the biggest Vertica Data Warehouses in the world (Volume).
-the VP of Big Data, at Playtika, the World’s leading Social Gaming Company, having a lot of Variety and Velocity of data.
+
+1. the Manager of the Twitter Analytics Data Warehouse team, where we had one of the biggest Vertica Data Warehouses in the world (Volume).
+
+2. the VP of Big Data, at Playtika, the World’s leading Social Gaming Company, having a lot of Variety and Velocity of data.
 
 ## Hardware will fail, so plan accordingly
 
 ### Design your cluster to be rack diverse!
 note: ksafe=2 is not better than ksafe=1. ksafe=2 perf is terrible. Raid + rack diversity is all you need.
+
 Ensure your node/rack layout matches segmentation of ALL NODES ksafe 1. 
+
 note: I personally think 3 racks is the minimum # for a Vertica cluster.
+
 Layout your nodes like the following and the cluster will still be available, even if you lose a rack!
 
 Rack1 - Node1 (buddy projection for Node6)
 Node4 (buddy projection for Node3)
+
 Rack2 - Node2 (buddy projection for Node1)
 Node5 (buddy projection for Node4)
+
 Rack3 - Node3 (buddy projection for Node2)
 Node6 (buddy projection for Node5)
 
