@@ -1,5 +1,5 @@
 ## The longer you defer these best practices, the more work you incur in the future.
-### Donations are accepted in the form of good quality wine.
+### _Donations are accepted in the form of good quality wine_
 
 This guidance was developed from my years of experience as;
 the Manager of the Twitter Analytics Data Warehouse team, where we had one of the biggest Vertica Data Warehouses in the world (Volume).
@@ -163,3 +163,5 @@ select * from v_monitor.query_requests
 -- Two ways to stop/kill running sessions. Note that this is not always immediate.
 select close_session('????'); -- select * from sessions
 select interrupt_statement('????', 1);  -- session_id, statement_id
+ 
+### [Working with HP-Vertica date and time](https://gist.github.com/jackghm/1b35be6930cbf3cec66e)
