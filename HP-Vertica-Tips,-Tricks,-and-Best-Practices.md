@@ -1,20 +1,19 @@
-## The longer you defer these best practices, the more work you incur in the future.
-### _Donations are accepted in the form of good quality wine_
+### The longer you defer these best practices, the more work you incur in the future
+#### _Donations for these insights will be accepted in the form of good quality wine_
 
 This guidance was developed from my years of experience as;
 
-1. the Manager of the Twitter Analytics Data Warehouse team, where we had one of the biggest Vertica Data Warehouses in the world (Volume).
+1. the Manager of the Twitter Analytics Data Warehouse team, where we had one of the biggest Vertica Data Warehouses in the world (Volume)
 
-2. the VP of Big Data, at Playtika, the World’s leading Social Gaming Company, having a lot of Variety and Velocity of data.
+2. the VP of Big Data, at Playtika, the World’s leading Social Gaming Company, having a lot of Data Variety and Velocity
 
 ## Hardware will fail, so plan accordingly
 
 ### Design your cluster to be rack diverse!
-note: ksafe=2 is not better than ksafe=1. ksafe=2 perf is terrible. Raid + rack diversity is all you need.
 
-Ensure your node/rack layout matches segmentation of ALL NODES ksafe 1. 
+Ensure your node/rack layout matches segmentation of ALL NODES ksafe 1;
 
-note: I personally think 3 racks is the minimum # for a Vertica cluster.
+_note: I personally think 3 racks is the minimum # for a Vertica cluster_
 
 Layout your nodes like the following and the cluster will still be available, even if you lose a rack!
 
@@ -29,37 +28,42 @@ Node6 (buddy projection for Node5)
 
 Eliminate one of the Racks above and you will notice that every primary projection, or its buddy projection, account for all 6 node projections. Pretty cool. 
 
--- select * from nodes;
-It is critical to get your ‘down’ node out of ‘failure’ and ‘recovery’, and back to an ‘up’ status! 
+## Nodes
+select * from nodes;   -- check node state
+
+* It is critical to get your ‘down’ node out of ‘failure’ and ‘recovery’ state, and back to an ‘up’ status! 
 The more time you get behind, the harder it is to catch up on your primary and buddy projection writes (i.e., physical storage)
+ 
+* While attempting to recover from a node failure, have a method to Pause all writes (e.g., ETL) to your database or the recovering node may never get a chance to recover
 
-I tested the resilience of Vertica cluster nodes, and here are some of my additional findings
-The database cluster will shut down;
+* We have proven, time and again that once you pause writes, the node generally recovers very quickly (unless there is an epoch issue).
 
-* If a node goes down and one of its neighbor nodes also goes down (buddy projection issue)
-
-* Regardless of rack diversity, if 50% of your nodes are down, Vertica shuts down the database. 3 racks are better than 2 :-) 
-
-While attempting to recover from a node failure, have a method to Pause all writes (the ETL!!!) to your database or the recovering node may never get a chance to recover. 
-
-We have proven, time and again that once you pause writes, the node generally recovers very quickly (unless there is an epoch issue).
+* Consider having a stand-by node as a hot spare in the case you have serious hardware issues.
 
 _note: During a node failure, no matter how many nodes you have in your cluster, your cluster perf will be ~50% of normal perf._
 
-Consider having a stand-by node as a hot spare in the case you have serious hardware issues.
+The database cluster will shut down:
+
+* If a node goes down and one of its neighbor nodes also goes down (a buddy projection issue)
+
+* Regardless of rack diversity, if 50% of your nodes are down, Vertica shuts down the database. _3 racks are better than 2 :-) _
 
 Vertica, like most Big Data Data Warehouse solutions, does not have a truly viable backup/restore or replication model. 
-Just try restoring your database backup and see how far you get behind on processing your data.
 
-You could do continuous copy cluster but you likely have other services (e.g., ETL, MySQL, cron, …) running in your Data Center that will also be affected by serious hardware failures that affected your downed Vertica cluster nodes.
+* Just try restoring your database backup and see how far you get behind on processing your data.
 
-For these reasons I highly recommend Multi-DC DR Multi-Data Center Data Redundancy.
-If anyone is interested, I would be happy to discuss my solution we implemented at Playtika.
+* You could do continuous copy cluster, but you likely have other services (e.g., ETL, MySQL, cron, …) running in your Data Center that will also be affected by serious hardware failures that affected your downed Vertica cluster nodes.
+
+For all these reasons above, I highly recommend Multi-DC DR Multi-Data Center Data Redundancy
+
+_If anyone is interested, I would be happy to discuss my solution we implemented at Playtika._
 
 ### Capacity
 
 You will need more disk capacity than you think
 RAID 10 reduces your capacity by ~50% and Vertica “needs” (likes to have) 40% free space, plus you will need working space for your temp tables when doing things like dedup and optimize your tables
+
+_note: ksafe=2 perf is terrible. RAID 10 and ksafe=1 is all you need_
 
 I personally like a lot of 1.2TB drives that are 7.2K RPM (10K RPM really doesn’t help).
 At Playtika we have 24 x 1.2TB 10K RPM drives and at Twitter we had 50 x 1TB 7.2K RPM drives per host (Twitter needed a lot of capacity per host for our DW). 
@@ -160,9 +164,9 @@ set session tempspacecap none; 	-- only if you are superuser and desperate :-)
 ### Query Execution
 
 -- Currently executing queries
-select session_id, statement_id, user_name, current_statement, last_statement, transaction_description, * 
-from sessions  -- NOTE that if statement_id is null then the query is not actually running
-where last_statement is not null order by 2 desc, 3 asc, 1;	
+`select session_id, statement_id, user_name, current_statement, last_statement, transaction_description, * `
+`from sessions  -- NOTE that if statement_id is null then the query is not actually running`
+`where last_statement is not null order by 2 desc, 3 asc, 1;`	
 
 -- Query requests that are/have been executed
 select * from v_monitor.query_requests 	
