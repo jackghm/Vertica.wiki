@@ -17,18 +17,18 @@ _note: I personally think 3 racks is the minimum # for a Vertica cluster_
 
 Layout your nodes like the following and the cluster will still be available, even if you lose a rack!
 
-Rack1 - Node1 (buddy projection for Node6)
-Node4 (buddy projection for Node3)
+_**Rack1**_ - **Node1** (buddy projection for Node6)
+**Node4** (buddy projection for Node3)
 
-Rack2 - Node2 (buddy projection for Node1)
-Node5 (buddy projection for Node4)
+_**Rack2**_ - **Node2** (buddy projection for Node1)
+**Node5** (buddy projection for Node4)
 
-Rack3 - Node3 (buddy projection for Node2)
-Node6 (buddy projection for Node5)
+_**Rack3**_ - **Node3** (buddy projection for Node2)
+**Node6** (buddy projection for Node5)
 
 Eliminate one of the Racks above and you will notice that every primary projection, or its buddy projection, account for all 6 node projections. Pretty cool. 
 
-## Nodes
+### Nodes
 select * from nodes;   -- check node state
 
 * It is critical to get your ‘down’ node out of ‘failure’ and ‘recovery’ state, and back to an ‘up’ status! 
@@ -58,7 +58,7 @@ For all these reasons above, I highly recommend Multi-DC DR Multi-Data Center Da
 
 _If anyone is interested, I would be happy to discuss my solution we implemented at Playtika._
 
-### Capacity
+## Capacity
 
 You will need more disk capacity than you think
 RAID 10 reduces your capacity by ~50% and Vertica “needs” (likes to have) 40% free space, plus you will need working space for your temp tables when doing things like dedup and optimize your tables. audit() returns the raw, uncompressed bytes for your Vertica license but the actual storage space on disk can be significantly reduced with ENCODING RLE see ([Optimize-Tables-Not-Queries](https://github.com/jackghm/Vertica/wiki/Optimize-Tables-Not-Queries)). Here is a sample query to check the bytes on disk.
@@ -75,7 +75,7 @@ At Playtika, our nodes have 24 x 1.2TB 10K RPM drives and at Twitter we had 50 x
 
 _note: ksafe=2 performance is terrible. RAID 10 and ksafe=1 is all you need to protect against data loss_
 
-### Load Balancing and Maintenance
+## Load Balancing and Maintenance
 
 All access via database connections should use a CName and not a specific hostname!
 
@@ -87,7 +87,7 @@ Define a CName that uses a round robin hostname connection
 
 * Also allows an easy way to disable all access to the cluster (from Talend, Tableau, Cron, Ad-hoc connections, …). This becomes important when you want to shutdown a cluster or bring back a down node (see above).
 
-### Performance tips
+## Performance tips
 
 **Optimize your tables!** ([Optimize-Tables-Not-Queries](https://github.com/jackghm/Vertica/wiki/Optimize-Tables-Not-Queries))
 
@@ -113,8 +113,6 @@ STORAGE ACCESS for a [Cost: 665, **Rows: 2**]
 
 * For large files, do not use stdin on COPY commands as the pipe will likely get broken.
 
-### Query Management
-
 Vertica is a Write once, Read many store. It was designed for High Bandwidth, High Latency queries. 
 MySQL was designed for low latency, high concurrency query requests.
 Vertica is not MySQL. Vertica Query requests go into a queue (defaults is 50). 
@@ -128,7 +126,7 @@ Lot’s of recurring Ad-hoc queries overwhelm the query request queue so;
 
 _note: Always use a date predicate and a limit clause on your queries_
 
-### Good Practices
+## Good Practices
 
 Add these columns to each table
 
