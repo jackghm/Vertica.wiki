@@ -175,7 +175,7 @@ For example;
 * Vertica is a write once read many optimized store.
 
 * An UPDATE is a DELETE followed by an INSERT. There is no update in place.
- Use techniques like create a new table that does not bring Deleted 
+ Use techniques such as creating a new table from a table instead of updating the table 
 
 **Make your jobs idempotent!!!**  _(an operation that is safe to repeat)_
 
