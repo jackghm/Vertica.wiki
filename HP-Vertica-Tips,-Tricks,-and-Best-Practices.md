@@ -54,7 +54,7 @@ Vertica, like most Big Data Data Warehouse solutions, does not have a truly viab
 
 * You could do continuous copy cluster, but you likely have other services (e.g., ETL, MySQL, cron, …) running in your Data Center that will also be affected by serious hardware failures that affected your downed Vertica cluster nodes.
 
-For all these reasons above, I highly recommend Multi-DC DR Multi-Data Center Data Redundancy
+For the reasons above, I highly recommend Multi Data Center Data Redundancy
 
 _If anyone is interested, I would be happy to discuss my solution we implemented at Playtika._
 
