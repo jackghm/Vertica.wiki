@@ -68,7 +68,7 @@ audit() returns the raw, uncompressed bytes for your Vertica license but the act
 
 Here is a sample query to check the bytes stored on disk.
 
-`select  projection_schema, anchor_table_name      --  ,projection_name`
+`select  projection_schema, anchor_table_name`
 `,       to_char(sum(row_count), '999,999,999,999,999')                          as row_count`
 `,       to_char(ROUND(sum(ros_used_bytes) / (1024*1024*1024), 2), '999,999')    as ros_used_GB`
 `from    projection_storage `
