@@ -29,7 +29,7 @@ _**Rack3**_ - **Node3** (buddy projection for Node2)
 Eliminate one of the Racks above and you will notice that every primary projection, or its buddy projection, account for all 6 node projections. Pretty cool. 
 
 ### Nodes
-select * from nodes;   -- check node state
+`select * from nodes;   -- check node state`
 
 * It is critical to get your ‘down’ node out of ‘failure’ and ‘recovery’ state, and back to an ‘up’ status! 
 The more time you get behind, the harder it is to catch up on your primary and buddy projection writes (i.e., physical storage)
@@ -46,7 +46,7 @@ The database cluster will shut down:
 
 * If a node goes down and one of its neighbor nodes also goes down (a buddy projection issue)
 
-* Regardless of rack diversity, if 50% of your nodes are down, Vertica shuts down the database. _3 racks are better than 2 :-) _
+* Regardless of rack diversity, if 50% of your nodes are down, Vertica shuts down the database. 3 racks are better than 2 :-)
 
 Vertica, like most Big Data Data Warehouse solutions, does not have a truly viable backup/restore or replication model. 
 
@@ -85,7 +85,13 @@ _note: ksafe=2 performance is terrible. RAID 10 and ksafe=1 is all you need to p
 
 All access via database connections should use a CName and not a specific hostname!
 
-Define a CName that uses a round robin hostname connection
+Define a CName that uses a round robin hostname connection. For example, a jdbc connection like;
+
+jdbc:vertica://VERTICA-DW-PROD-PRIV-LAX:5433/
+
+instead of
+
+jdbc:vertica://VERTICA-01-DW-PROD-PRIV-LAX:5433/
 
 * This will avoid dogpiling on a specific host. Vertica executes queries on an initiator node so you need to  distribute the resource utilization across your cluster nodes
 
@@ -103,7 +109,7 @@ If you don’t optimize your tables in the beginning, you will be forced to move
 
 As the distribution of data on tables changes over time, statistics on tables needs to be updated!
 
-This was just one Twitter table where every query would scan 88 Billion rows. Ugh!
+This was just one Twitter table, where every query would scan 88 Billion rows. Ugh!
 
 Query Plan Before analyze_statistics
 
@@ -115,11 +121,13 @@ STORAGE ACCESS for a [Cost: 665, **Rows: 2**]
 
 **select analyze_statistics(schema.tableName');    -- JUST DO IT! **
 
+**Misc**
+
 * use DIRECT on INSERT and COPY when inserting > 100MB of data. Skip the WOS and go straight to the ROS.
 
 * For large files, do not use stdin on COPY commands as the pipe will likely get broken.
 
-Vertica is a Write once, Read many store. It was designed for High Bandwidth, High Latency queries. 
+* Vertica is a Write once, Read many store. It was designed for High Bandwidth, High Latency queries. 
 MySQL was designed for low latency, high concurrency query requests.
 Vertica is not MySQL. Vertica Query requests go into a queue (defaults is 50). 
 Lot’s of recurring Ad-hoc queries overwhelm the query request queue so;
