@@ -56,7 +56,7 @@ Vertica, like most Big Data Data Warehouse solutions, does not have a truly viab
 
 For the reasons above, I highly recommend Multi Data Center Data Redundancy
 
-_If anyone is interested, I would be happy to discuss my solution we implemented at Playtika._
+_If anyone is interested, I would be happy to discuss my solution that has been improved up over earlier solutions_
 
 ## Capacity
 
@@ -87,11 +87,11 @@ All access via database connections should use a CName and not a specific hostna
 
 Define a CName that uses a round robin hostname connection. For example, a jdbc connection like;
 
-jdbc:vertica://VERTICA-DW-PROD-PRIV-LAX:5433/
+jdbc:vertica://VERTICA-DW-PROD-PRIV-JFK:5433/
 
 instead of
 
-jdbc:vertica://VERTICA-01-DW-PROD-PRIV-LAX:5433/
+jdbc:vertica://VERTICA-01-DW-PROD-PRIV-JFK:5433/
 
 * This will avoid dogpiling on a specific host. Vertica executes queries on an initiator node so you need to  distribute the resource utilization across your cluster nodes
 
@@ -119,13 +119,13 @@ After analyze_statistics()
 
 STORAGE ACCESS for a [Cost: 665, **Rows: 2**]
 
-**select analyze_statistics(schema.tableName');    -- JUST DO IT! **
+**`select analyze_statistics(schema.tableName');    -- JUST DO IT!`**
 
 **Misc**
 
-* use DIRECT on INSERT and COPY when inserting > 100MB of data. Skip the WOS and go straight to the ROS.
+* use DIRECT on INSERT and COPY when inserting > 100MB of data. Skip the WOS and go straight to the ROS
 
-* For large files, do not use stdin on COPY commands as the pipe will likely get broken.
+* For large files, do not use stdin on COPY commands as the pipe will likely get broken
 
 * Vertica is a Write once, Read many store. It was designed for High Bandwidth, High Latency queries. 
 MySQL was designed for low latency, high concurrency query requests.
@@ -148,22 +148,22 @@ Add these columns to each table
 
 An unique identifier for the rows that were inserted from your ETL (PSTL). This is very handy when cleaning up data or supporting Idempotent operations.
 
-* `INSERT_TS timestamp NOT NULL DEFAULT now()`
+It’s always good to;
 
-It’s always good to know when a row was inserted
+* know when a row was inserted
 
-* store the date day in an integer column.
- 
-For example;
-`to_char(current_date(),'YYYYMMDD')::integer`
+* store the date day in an integer column
 
-Partition your tables by Month
-
-* Vertica limits the number of ROS containers to ~1024. 
-
-* `PARTITION BY (((date_id / 100))::int);`
-
+* Partition your tables by Month (not day) since Vertica limits the number of ROS containers to ~1024.
 **Vertica Merge partition does not work. ← That is a period.**
+
+For example;
+
+`CREATE TABLE jackg.test
+( anInt INT NOT NULL
+, insert_ts timestamp NOT NULL DEFAULT now()
+, date_id INT NOT NULL DEFAULT to_char(now(),'YYYYMMDD')::integer
+) PARTITION BY (((date_id / 100))::int);`
 
 ### Avoid Deletes
 
