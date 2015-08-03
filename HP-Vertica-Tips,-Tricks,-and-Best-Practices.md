@@ -61,7 +61,12 @@ _If anyone is interested, I would be happy to discuss my solution we implemented
 ## Capacity
 
 You will need more disk capacity than you think
-RAID 10 reduces your capacity by ~50% and Vertica “needs” (likes to have) 40% free space, plus you will need working space for your temp tables when doing things like dedup and optimize your tables. audit() returns the raw, uncompressed bytes for your Vertica license but the actual storage space on disk can be significantly reduced with ENCODING RLE see ([Optimize-Tables-Not-Queries](https://github.com/jackghm/Vertica/wiki/Optimize-Tables-Not-Queries)). Here is a sample query to check the bytes on disk.
+
+RAID 10 reduces your capacity by ~50% and Vertica “needs” (likes to have) 40% free space, plus you will need working space for your temp tables when doing things like dedup and optimize your tables. 
+
+audit() returns the raw, uncompressed bytes for your Vertica license but the actual storage space on disk can be significantly reduced with ENCODING RLE see ([Optimize-Tables-Not-Queries](https://github.com/jackghm/Vertica/wiki/Optimize-Tables-Not-Queries)). 
+
+Here is a sample query to check the bytes stored on disk.
 
 `select  projection_schema, anchor_table_name      --  ,projection_name`
 `,       to_char(sum(row_count), '999,999,999,999,999')                          as row_count`
@@ -70,7 +75,8 @@ RAID 10 reduces your capacity by ~50% and Vertica “needs” (likes to have) 40
 `where   projection_schema in ('schemaA', 'schemaB', 'schemaC')`
 `group by 1, 2 order by 1, 4 desc limit 20;`
 
-I personally like a lot of 1.2TB drives that are 7.2K RPM (10K RPM really doesn’t help).
+I personally like a lot of 1.2TB drives that are 7.2K RPM (10K RPM really doesn’t help)
+
 At Playtika, our nodes have 24 x 1.2TB 10K RPM drives and at Twitter we had 50 x 1TB 7.2K RPM drives per node
 
 _note: ksafe=2 performance is terrible. RAID 10 and ksafe=1 is all you need to protect against data loss_
