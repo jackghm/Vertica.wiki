@@ -119,7 +119,7 @@ After analyze_statistics()
 
 STORAGE ACCESS for a [Cost: 665, **Rows: 2**]
 
-**`select analyze_statistics(schema.tableName');    -- JUST DO IT!`**
+**`select analyze_statistics('schema.tableName');    -- JUST DO IT!`**
 
 **Misc**
 
