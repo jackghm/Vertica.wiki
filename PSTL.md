@@ -17,13 +17,13 @@ The PiSToL model, borrows concepts from the traditional ETL model and [Lambda Ar
 a)	Data ingestion should be processed in near real-time 
 
 a.	Streaming data should be ingested into a distributed publish-subscribe messaging system that is designed to be fast, scalable, and durable 
-b.	We prescribe Apache Kafka™
+b.	We prescribe: Apache Kafka™
 
 b)	Streaming data should distributed and partitioned on ingestion to enable parallelized (Read) processing into a in-memory Resilient Distributed Datasets
 
-a.	We prescribe: Spark Data Frames And RDDs
+a.	We prescribe: [Spark Data Frames And RDDs](https://spark.apache.org/docs/latest/sql-programming-guide.html)s
 
-b.	We prescribe: Spark Streaming using exactly once Spark Streaming from Apache Kafka - Koeninger github, Cloudera Blog
+b.	We prescribe: Spark Streaming using exactly once [Spark Streaming](http://spark.apache.org/docs/latest/streaming-programming-guide.html) from Apache Kafka - [Koeninger github](https://github.com/koeninger/kafka-exactly-once), [Cloudera Blog](http://blog.cloudera.com/blog/2015/03/exactly-once-spark-streaming-from-apache-kafka/)
 
 c)	Transformations should be done using parallelism on partitioned RDDs
 
