@@ -17,27 +17,28 @@ The PiSToL model, borrows concepts from the traditional ETL model and [Lambda Ar
 a)	Data ingestion should be processed in near real-time 
 
 a.	Streaming data should be ingested into a distributed publish-subscribe messaging system that is designed to be fast, scalable, and durable 
+
 b.	We prescribe: Apache Kafka™
 
 b)	Streaming data should distributed and partitioned on ingestion to enable parallelized (Read) processing into a in-memory Resilient Distributed Datasets
 
-a.	We prescribe: [Spark Data Frames And RDDs](https://spark.apache.org/docs/latest/sql-programming-guide.html)s
+a.	We prescribe: [Spark Data Frames And RDDs](https://spark.apache.org/docs/latest/sql-programming-guide.html)
 
 b.	We prescribe: Spark Streaming using exactly once [Spark Streaming](http://spark.apache.org/docs/latest/streaming-programming-guide.html) from Apache Kafka - [Koeninger github](https://github.com/koeninger/kafka-exactly-once), [Cloudera Blog](http://blog.cloudera.com/blog/2015/03/exactly-once-spark-streaming-from-apache-kafka/)
 
 c)	Transformations should be done using parallelism on partitioned RDDs
 
-a.	We prescribe: Spark Transformations and functional programming in Scala on RDD/Data Frames
+a.	We prescribe: [Spark Transformations](https://spark.apache.org/docs/latest/programming-guide.html#transformations) **and** functional programming in [Scala on RDD/Data Frames](https://spark.apache.org/docs/latest/api/scala/index.html#org.apache.spark.rdd.RDD)
 
 d)	Loading from RDDs into a Data Warehouse should be done via parallel processing using a method and process that affinitizes tuples to the specific Data Storage (write) node
 
-a.	We prescribe: Pre-hashing partitioned tuple columns using the target Data Stores hashing function (e.g., MurmurHash). This method avoids the Shuffling/redistributing of data into the Data Warehouse (HP-Vertica Partitioning and Segmentation)
+a.	We prescribe: Pre-hashing partitioned tuple columns using the target Data Stores hashing function (e.g., [MurmurHash](https://en.wikipedia.org/wiki/MurmurHash)). This method avoids the Shuffling/redistributing of data into the Data Warehouse ([HP-Vertica Partitioning and Segmentation](http://my.vertica.com/docs/7.1.x/HTML/index.htm#Authoring/AdministratorsGuide/Partitions/PartitioningAndSegmentingData.htm?Highlight=segmentation))
 
 b.	We prescribe: Parallelized writes to the Data Store via tcp socket streams to the DW acting as a tcp server that is listening/receiving data directly to each node.
 
 c.	Example HP-Vertica COPY command;
 
-copy schema.tableName with source SPARK(port='12345', nodes='node0001:4,node0002:4,node0003:4,node0004:4,node0005:4,node0006:4,node0007:4,node0008:4') direct;
+`copy schema.tableName with source SPARK(port='12345', nodes='node0001:4,node0002:4,node0003:4,node0004:4,node0005:4,node0006:4,node0007:4,node0008:4') direct;`
 
 e)	Pre-parsed & pre-transformed Data in the RDDs should be persisted to a Data Store
 
@@ -45,8 +46,8 @@ a.	We prescribe: Saving the original RDD to Hadoop HDFS
 
 f)	Parsed & transformed Data in the RDDs should be persisted to a Data Store 
 
-a.	In addition to writes to the DW, we prescribe saving the structured data from the RDD into Hadoop HDFS Apache Parquet™ compressed files. This allows you to manage the retention policy in your DW without losing historical data.
+a.	In addition to writes to the DW, we prescribe saving the structured data from the RDD into Hadoop HDFS [Apache Parquet](https://parquet.apache.org)™ compressed files. This allows you to manage the retention policy in your DW without losing historical data.
 
 Note: Saving both pre-parsed and parsed data also allows you to do Data Quality checks in your PSTL pipeline.
 
-We prescribe: All Write operations should be done using Idempotent methods (more on that later).
+We prescribe: All Write operations should be done using [Idempotent](https://en.wikipedia.org/wiki/Idempotence) methods (more on that later).
