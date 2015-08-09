@@ -1,15 +1,18 @@
-My new industry acronym: PSTL 
+### My new industry acronym: **PSTL** 
+
 the **P**arallelized **S**treaming **T**ransformation Loader (Pron. PiSToL) is an architecture for highly scalable and reliable, data ingestion pipelines
 
-While there is guidance on using; Apache Kafka™ for Streaming (or non-Streaming), and Apache Spark™ for Transformations, and Loading data (e.g., COPY) into an HP- Vertica™ columnar Data Warehouse, there is very little prescriptive guidance on how to truly parallelize a unified data pipeline - until now.
+While there is guidance on using; [Apache Kafka](http://kafka.apache.org/)™ for Streaming (or non-Streaming), and [Apache Spark](http://spark.apache.org/)™ for Transformations, and Loading data (e.g., COPY) into an [HP-Vertica](http://www.vertica.com/)™ columnar Data Warehouse, there is very little prescriptive guidance on how to truly parallelize a unified data pipeline - until now.
 
-Background
+**Background**
 
-In a traditional ETL system, we Extract from data sources, then Transform and/or restructure data, and Load into a data store (e.g., data warehousing). We may execute each individual phase in parallel; however, each phase of the process is typically processed as independently executing “parallel” processes. That is, the Extract process, the Transformation processing, and Loading can run independent of each other, giving performance benefits via the separation of each concerns.
+In a traditional [ETL](https://en.wikipedia.org/wiki/Extract,_transform,_load) system, we Extract from data sources, then Transform and/or restructure data, and then Load into a data store (e.g., [data warehouse](https://en.wikipedia.org/wiki/Data_warehouse)). We may execute each an individual phase in parallel; however, each phase of the process is typically processed as independently executing “parallel” processes. That is, the Extract process, the Transformation processing, and Loading can run independent of each other, giving some performance benefits via the separation of each concerns.
 
-Note that there is nothing inherent in the following PiSToL method and process requiring Apache Kafka™, Apache Spark™, and/or HP- Vertica™, however, prescriptive guidance on parallelizing each, will be the focus of this, and future articles/code.
+_Note that there is nothing inherent in the following PiSToL method and process requiring Apache Kafka™, Apache Spark™, and/or HP- Vertica™, however, prescriptive guidance on parallelizing each, will be the focus of this, and future articles/code._
 
-The PiSToL model, borrows concepts from the traditional ETL model and Lambda Architecture, but was designed for modern day Big Data pipelines, where reading, writing, and transforming of large amounts of data should have the following semantics
+## **PiSToL**
+
+The PiSToL model, borrows concepts from the traditional ETL model and [Lambda Architecture](https://en.wikipedia.org/wiki/Lambda_architecture), but was designed for modern day **Big Data** pipelines, where reading, writing, and transforming of large amounts of data should have the following semantics
 
 a)	Data ingestion should be processed in near real-time 
 
