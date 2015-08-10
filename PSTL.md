@@ -1,6 +1,6 @@
 ### My new industry acronym: **PSTL** 
 
-the **P**arallelized **S**treaming **T**ransformation Loader (Pron. PiSToL) is an architecture for highly scalable and reliable, data ingestion pipelines
+the **P**arallelized **S**treaming **T**ransformation **L**oader (Pron. PiSToL) is an architecture for highly scalable and reliable, data ingestion pipelines
 
 While there is guidance on using; [Apache Kafka](http://kafka.apache.org/)™ for Streaming (or non-Streaming), and [Apache Spark](http://spark.apache.org/)™ for Transformations, and Loading data (e.g., COPY) into an [HP-Vertica](http://www.vertica.com/)™ columnar Data Warehouse, there is very little prescriptive guidance on how to truly parallelize a unified data pipeline - until now.
 
