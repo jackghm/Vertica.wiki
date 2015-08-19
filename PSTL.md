@@ -47,6 +47,7 @@ a.	We prescribe: Saving the original RDD to Hadoop HDFS
 f)	Parsed & transformed Data in the RDDs should be persisted to a Data Store 
 
 a.	In addition to writes to the DW, we prescribe saving the structured data from the RDD into Hadoop HDFS [Apache Parquet](https://parquet.apache.org)™ compressed files. This allows you to manage the retention policy in your DW without losing historical data.
+* Note: We are currently investigating [ORC File format](https://orc.apache.org) since it is richly supported in [hp-vertica orcfile format](http://www.vertica.com/2015/08/06/using-the-vertica-orc-reader-with-business-intelligence-tools-2/) 
 
 Note: Saving both pre-parsed and parsed data also allows you to do Data Quality checks in your PSTL pipeline.
 
