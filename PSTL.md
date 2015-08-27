@@ -30,9 +30,9 @@ c)	Transformations should be done using parallelism on partitioned RDDs
 
 a.	We prescribe: [Spark Transformations](https://spark.apache.org/docs/latest/programming-guide.html#transformations) **and** functional programming in [Scala on RDD/Data Frames](https://spark.apache.org/docs/latest/api/scala/index.html#org.apache.spark.rdd.RDD)
 
-d)	Loading from RDDs into a Data Warehouse should be done via parallel processing using a method and process that affinitizes tuples to the specific Data Storage (write) node
+d)	Loading from RDDs into a Data Warehouse should be done via parallel processing using a method and process that affinitizes records to the specific Data Storage (write) node
 
-a.	We prescribe: Pre-hashing partitioned tuple columns using the target Data Stores hashing function (e.g., [MurmurHash](https://en.wikipedia.org/wiki/MurmurHash)). This method avoids the Shuffling/redistributing of data into the Data Warehouse ([HP-Vertica Partitioning and Segmentation](http://my.vertica.com/docs/7.1.x/HTML/index.htm#Authoring/AdministratorsGuide/Partitions/PartitioningAndSegmentingData.htm?Highlight=segmentation))
+a.	We prescribe: Pre-hashing partitioned record columns using the target Data Stores hashing function (e.g., [MurmurHash](https://en.wikipedia.org/wiki/MurmurHash)). This method avoids the Shuffling/redistributing of data into the Data Warehouse ([HP-Vertica Partitioning and Segmentation](http://my.vertica.com/docs/7.1.x/HTML/index.htm#Authoring/AdministratorsGuide/Partitions/PartitioningAndSegmentingData.htm?Highlight=segmentation))
 
 b.	We prescribe: Parallelized writes to the Data Store via tcp socket streams to the DW acting as a tcp server that is listening/receiving data directly to each node.
 
