@@ -4,6 +4,8 @@ the **P**arallelized **S**treaming **T**ransformation **L**oader (Pron. PiSToL) 
 
 While there is guidance on using; [Apache Kafka](http://kafka.apache.org/)™ for Streaming (or non-Streaming), and [Apache Spark](http://spark.apache.org/)™ for Transformations, and Loading data (e.g., COPY) into an [HP-Vertica](http://www.vertica.com/)™ columnar Data Warehouse, there is very little prescriptive guidance on how to truly parallelize a unified data pipeline - until now.
 
+update: [HP Big Data 2015 Kafka, Spark, Vertica PSTL Slide deck](http://www.slideshare.net/jackghm/hpbigdata2015-pstl-kafka-spark-vertica)
+
 **Background**
 
 In a traditional [ETL](https://en.wikipedia.org/wiki/Extract,_transform,_load) system, we Extract from data sources, then Transform and/or restructure data, and then Load into a data store (e.g., [data warehouse](https://en.wikipedia.org/wiki/Data_warehouse)). We may execute each an individual phase in parallel; however, each phase of the process is typically processed as independently executing “parallel” processes. That is, the Extract process, the Transformation processing, and Loading can run independent of each other, giving some performance benefits via the separation of each concerns.
