@@ -1,1 +1,1 @@
-Welcome to the Vertica wiki!
+Welcome to BigDataInfra
