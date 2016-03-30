@@ -170,9 +170,12 @@ _Now we want to use our 'tmp_column_cardinality' table we created earlier to hol
      DELETE FROM test.tmp_column_cardinality where table_name = 'test.agg_event_by_client_geo_day';commit;
      select * from test.tmp_column_cardinality; -- should be an empty table`
      
-     `-- We will _generate_ the SQL that we will then use to insert distinct row counts into our cardinality table. Using SQL to generate SQL #ProStyle ;-)
+     `-- We will _generate_ the SQL that we will then use to insert distinct row counts into our cardinality table. Using SQL to generate SQL #ProStyle ;-) If getting the cardinality count for a large table from somewhere like MySQL is a problem, then just add a predicate (where clause) to the SELECT. 
      select 'INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select ' || '''test.agg_event_by_client_geo_day''' || ' as table_name, ''' || column_name || ''' as column_name, count(distinct ' || column_name ||') as column_cardinality_count FROM test.agg_event_by_client_geo_day;commit;' from v_catalog.columns where table_schema = 'test' and table_name = 'agg_event_by_client_geo_day' limit 1000;`
 
+_Note: For very large (TB+) , or wide tables (lots of columns) it may not be feasible to do a distance count. Fortunately Vertica has a performant solution where you can generate a approximate distinct counts very quickly. Here is an example where we sample 25% of the table. It is OK to use this method since we will get the average repetition count later to ensure our accuracy of RLE and ORDER by columns is accurate_
+
+ `  select 'INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select ' || '''schemaName.tableName''' || ' as table_name, ''' || column_name || ''' as column_name, APPROXIMATE_COUNT_DISTINCT( ' || column_name ||',25) as column_cardinality_count FROM schemaName.tableName;' from v_catalog.columns where table_schema like 'schemaName' and table_name like 'tableName';`
 
 Take the SQL INSERT statements that were just generated from the command above and run them in vsql 
 _NOTE that only SELECT query predicate columns (the WHERE clause) that will be used to query your table _
