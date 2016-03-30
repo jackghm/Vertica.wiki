@@ -10,7 +10,7 @@ See this Gist [Vertica Query requests over time by user](https://gist.github.com
 
 I chose a breadth of `v_monitor.query_request` queries from users, tools, and jobs running SELECT, COPY, INSERT, and DELETE on very large tables. Using a "scientific" method of running several iterations of queries against the unoptimized table as a baseline, I then ran the same queries against several optimized tables defs.
 
-Note that I have used the Database Designer, but I find the following method to be more comprehensive and precise.  I have also used this method on MySQL tables in order to design the best Vertica table def before loading data from MySQL into Vertica. Of course, with either method there are always questions you should ask yourself. For instance, even though a column is not an RLE candidate, should I include it in the `Order By` so it will be sorted since it is used in joins.
+_Note_ that I have used the Database Designer, but I find the following method to be more comprehensive and precise.  I have also used this method on MySQL tables in order to design the best Vertica table def before loading data from MySQL into Vertica. Of course, with either method there are always questions you should ask yourself. For instance, even though a column is not an RLE candidate, should I include it in the `Order By` so it will be sorted since it is used in joins.
 
 # Conventions
 For HP-Vertica commands using the Command Line Interface (CLI) 
@@ -52,7 +52,7 @@ This contrived table is used by the Analytics (BI/BA) team to do ad-hoc queries,
      batch_id int NOT NULL -- a batch identifier from the ETL/Aggregation job
      )
      PARTITION BY (date_id); 
-     -- Note that by partitioning at a daily granularity, we can only retain ~2.5 years of Agg data due to the Vertica 1024 ROS Container limit
+     -- _Note_ that by partitioning at a daily granularity, we can only retain ~2.5 years of Agg data due to the Vertica 1024 ROS Container limit
      -- Don't get me started on merging ROS containers. It does NOT work <-- Vertica please fix this!!!
      ALTER TABLE test.agg_event_by_client_geo_day ADD CONSTRAINT PK_agg_event_by_client_geo_day PRIMARY KEY (date_id, client_id, country_id);
      CREATE PROJECTION test.agg_event_by_client_geo_day_p1
@@ -81,9 +81,9 @@ This contrived table is used by the Analytics (BI/BA) team to do ad-hoc queries,
      ORDER BY client_id, date_id, country_id, batch_id
      SEGMENTED BY hash(date_id, client_id, country_id) ALL NODES KSAFE 1;`
     
--- Note: Vertica will implicitly create a buddy projection offset by 1, when the first row is inserted into this table
+-- _Note_: Vertica will implicitly create a buddy projection offset by 1, when the first row is inserted into this table
 
--- Note: for Dimension tables your super PROJECTION should likely be UNSEGMENTED ALL NODES. Unsegmented means the data is replicated on all nodes in the cluster. Due to data locality, this will allow joins to be more efficient. There is no need for a hash(key) for unsegmented tables
+-- _Note_: for Dimension tables your super PROJECTION should likely be UNSEGMENTED ALL NODES. Unsegmented means the data is replicated on all nodes in the cluster. Due to data locality, this will allow joins to be more efficient. There is no need for a hash(key) for unsegmented tables
 
 # PROJECTION
 "**What**" data is stored
@@ -98,13 +98,12 @@ This contrived table is used by the Analytics (BI/BA) team to do ad-hoc queries,
 * Since the Primary Key (or AK) uniquely identifies every row in a table, these columns _typically_ make a good hash key. Until they don't ;-) 
 * Two considerations when choosing the hash columns for a) performance and b) when done right the first time - will save you the pain/time of moving your data to a new table/projection def.
 
-1. PLEASE do NOT choose unnecesary columns in the hash() clause. I have seen people choosing a singular PK column AND another 30 unnecessary columns in the hash(). 
-
+* PLEASE do NOT choose unnecesary columns in the hash() clause. I have seen people choosing a singular PK column AND another 30 unnecessary columns in the hash(). 
 There is some processing overhead with the hash() function, so the fewer the columns the better. It also helps focus the mind on what is truly needed for data distribution and data locality among related tables. For example, the execution time of counting records by node to check for the even distribution using the hash() for the 30+ column hash() I mentioned on an 11TB table took 11.5 Minutes. Whereas, the same execution time using the single INT PK column took 5 minutes. Keep in mind that Vertica has to calc the hash to determine which node a record will be stored on (i.e., Write cost) and it uses the hash() for record retrieval (MPP). So reduce the cost of the hash UDF calc if possible, by reducing the columns in the hash list.
 
-2. The most import thing I can say about the hash(), is to select the column(s) that are typically used for joins between tables. In almost every case I have seen their is a USER entity that *many* analytic queries are based upon (e.g., DAU, MAU KPI's). USER ID as a hash makes for an even distribution of users across nodes in the cluster. Let's face it, the user is the center of the solar system. So all tables with a User_ID should be hashed on this singular column, so that when a join occurs, you will have data locality (the same node) of the User and its related table records. This is a huge perf gain and further reduces the amount of data needed to move across the cluster (WINNING!). But wait a minute! Shouldn't the related tables be hashed on their PK instead, in order to get an even distribution of those records?!? As it turns out, the related records will be evenly distributed by derivation of the User table rows being evenly distributed. That is, some users may have more related records than others, however the overall distribution of users will ensure that related records will be in balance across the cluster nodes. I have proven this derived distribution many times with a method I have that shows the count of records by hash, by node. Remind me later to share that bit of code. 
+* The most import thing I can say about the hash(), is to select the column(s) that are typically used for joins between tables. In almost every case I have seen their is a USER entity that *many* analytic queries are based upon (e.g., DAU, MAU KPI's). USER ID as a hash makes for an even distribution of users across nodes in the cluster. Let's face it, the user is the center of the solar system. So all tables with a User_ID should be hashed on this singular column, so that when a join occurs, you will have data locality (the same node) of the User and its related table records. This is a huge perf gain and further reduces the amount of data needed to move across the cluster (WINNING!). But wait a minute! Shouldn't the related tables be hashed on their PK instead, in order to get an even distribution of those records?!? As it turns out, the related records will be evenly distributed by derivation of the User table rows being evenly distributed. That is, some users may have more related records than others, however the overall distribution of users will ensure that related records will be in balance across the cluster nodes. I have proven this derived distribution many times with a method I have that shows the count of records by hash, by node. Remind me later to share that bit of code. 
 
--- Note: If you have a lot of tables that are related to a given column and you are considering it for a hash(), make sure that you do not have to many nulls values for that column, else you will get an unbalanced distribution of data on the Vertica nodes.
+-- _Note_: If you have a lot of tables that are related to a given column and you are considering it for a hash(), make sure that you do not have to many nulls values for that column, else you will get an unbalanced distribution of data on the Vertica nodes.
 
 # PARTITION
 "**How**" data is stored
@@ -236,12 +235,17 @@ OK, that's just confusing! Let's see how we determine this AVG().
 
 Using the above query we can see that our AVG() repetition count is 1.6. Clearly less than 10. Doh!
 But our contrived table really has too few rows to get an accurate measure of the column cardinality :-( 
-I recommend using a reasonable large sampling or all data from a pre-optimized table when doing your group by.
+I recommend using a reasonable large sampling, or all the data from a pre-optimized table when doing your group by.
+_Note_ 
+* I have found that you should start with ~3 columns in your AVG/REP count query to get a decent sample set.
+* If you have columns that will always be null, do not include them in the RLE or ORDER BY (i.e., a count(distinct)) == 0).
+* If you have a very large table and a lot (e.g., over 25 columns) of columns that would likely be included as RLE/ORDER BY, I would check with the users or look through query requests to see if the columns are used. If they aren't used, do not include them in RLE/ORDER BY.
+* If you have a lot of columns that have low cardinality (typically found in a big & wide table with raw data in an ELT system), I would start the GROUP BY clause including the columns with < 100 cardinality count. Otherwise, you are going to be running a lot of queries to get the AVG/REP count ;-)
 
 The average repetition count of all columns in the group by should be > 10. If you find that your AVG(rep_count) is > 10 using n-Columns, you can keep adding columns to your AVG rep count query until you drop below 10. 
 Once you drop below the magic number of 10, you can _not_ include the column in your ORDER BY clause.
 
-Note: I have had very wide tables with up to 30 columns in my ORDER BY clause. Given the fact that these columns are also RLE encoded I have saved Terabytes of storage space and significantly improved write and read throughput!
+_Note_: I have had very wide tables with up to 30 columns in my ORDER BY clause. Given the fact that these columns are also RLE encoded I have saved Terabytes of storage space and significantly improved write and read throughput!
 
 In our sample it's safe to assume that with more data our ORDER BY should be; client_id, country_id, date_id, batch_id
 
@@ -255,7 +259,7 @@ The reason for this recommendation, is that Vertica needs a highly selective col
 Even though we PARTITIONed our table for faster drop partition operations, 
 there may be times you need to do a DELETE operation like cleaning up failed batches (batch_id).
 
-NOTE: this last, high cardinality column, is not used in our AVG(Rep_count) checking, 
+_Note_: this last, high cardinality column, is not used in our AVG(Rep_count) checking, 
 so our final ORDER BY clause should be:
 
 ORDER BY client_id, country_id, date_id, batch_id, created_at
