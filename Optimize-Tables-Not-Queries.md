@@ -239,7 +239,8 @@ I recommend using a reasonable large sampling, or all the data from a pre-optimi
 _Note_ 
 * I have found that you should start with ~3 columns in your AVG/REP count query to get a decent sample set.
 * If you have columns that will always be null, do not include them in the RLE or ORDER BY (i.e., a count(distinct)) == 0).
-* If you have a very large table and a lot (e.g., over 25 columns) of columns that would likely be included as RLE/ORDER BY, I would check with the users or look through query requests to see if the columns are used. If they aren't used, do not include them in RLE/ORDER BY.
+* If you have a very large table and a lot (e.g., over 25 columns) of columns that would likely be included as RLE/ORDER BY, I would check with the users or look through query requests to see if the columns are used. If they aren't currently used,  or will never be used, do not include them in RLE/ORDER BY.
+* You can make a judgement call of how many columns to include in the RLE/ORDER BY -> If you find that you could RLE a very large number of columns (i.e., the AVG/REP count is > 10) you can decide if the slight overhead of COPY/INSERT costs from SORTing is acceptable vs. the perf gains that will be had for user queries that would benefit from the columns being included in the RLE/ORDER BY.
 * If you have a lot of columns that have low cardinality (typically found in a big & wide table with raw data in an ELT system), I would start the GROUP BY clause including the columns with < 100 cardinality count. Otherwise, you are going to be running a lot of queries to get the AVG/REP count ;-)
 
 The average repetition count of all columns in the group by should be > 10. If you find that your AVG(rep_count) is > 10 using n-Columns, you can keep adding columns to your AVG rep count query until you drop below 10. 
