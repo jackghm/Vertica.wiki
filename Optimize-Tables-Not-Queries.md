@@ -186,7 +186,7 @@ _Now we want to use our 'tmp_column_cardinality' table we created earlier to hol
 > where we sample 25% of the table. It is OK to use this method since we will get the average repetition count later to
 > ensure our accuracy of RLE and ORDER by columns is accurate
 
- `  select 'INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select ' || '''schemaName.tableName''' || ' as table_name, ''' || column_name || ''' as column_name, APPROXIMATE_COUNT_DISTINCT( ' || column_name ||',25) as column_cardinality_count FROM schemaName.tableName;' from v_catalog.columns where table_schema like 'schemaName' and table_name like 'tableName';`
+ `  select 'INSERT INTO test.tmp_column_cardinality (table_name, column_name, column_cardinality_count) select ' || '''schemaName.tableName''' || ' as table_name, ''' || column_name || ''' as column_name, APPROXIMATE_COUNT_DISTINCT( ' || column_name ||',25) as column_cardinality_count FROM schemaName.tableName;' from v_catalog.columns where table_schema ilike 'schemaName' and table_name ilike 'tableName';`
 
 Take the SQL INSERT statements that were just generated from the command above and run them in vsql 
 _NOTE that only SELECT query predicate columns (the WHERE clause) that will be used to query your table _
