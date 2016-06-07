@@ -96,6 +96,30 @@ This contrived table is used by the Analytics (BI/BA) team to do ad-hoc queries,
 * Data is distributed across cluster nodes by segmenting data using a hash key
 * The goal of segmenting tables is to distribute data evenly across database nodes in the cluster, so that all nodes can participate in query execution
 * Since the Primary Key (or AK) uniquely identifies every row in a table, these columns _typically_ make a good hash key. Until they don't ;-) 
+
+
+Rather than segment/hash on the Primary key of *each* table, 
+segment/hash by the join key in both projections so rows joined by Primary/Foreign keys are on the same node (data locality).
+
+
+For example, If you have a user table with a PK of user.user_Id and,
+ a session table with a PK of session.session_id and an FK of session.user_id, hash on user_id on both table projections.
+
+
+..
+CREATE PROJECTION user_p (..) AS
+SELECT ..
+SEGMENTED BY HASH(user.userid) ALL NODES;
+
+..
+CREATE PROJECTION session_p (..) AS
+SELECT ..
+SEGMENTED BY HASH(session.userid) ALL NODES;
+
+Don't worry about the session table data distribution on each node. The distribution will be evan accross nodes as long as user.user_id is an even distribution.
+That is, sessions will be evenly distributed by derivation of the users being evenly distributed.
+
+
 * Two considerations when choosing the hash columns for a) performance and b) when done right the first time - will save you the pain/time of moving your data to a new table/projection def.
 
 * PLEASE do NOT choose unnecesary columns in the hash() clause. I have seen people choosing a singular PK column AND another 30 unnecessary columns in the hash(). 
