@@ -1,12 +1,10 @@
 # Vertica Table Optimization tools
 
-1. nodeSegUDFgen.scala
+## nodeSegUDFgen.scala
+  * code can be found in this gist https://gist.github.com/jackghm/b2ea9d5536755288ca5f48cd182731b1 
   * This only needs to be run one time 
   * You must rerun this program if you add/remove/re-balance nodes in your Vertica cluster
    
-<br />
-# nodeSegUDFgen
-
 ## Overview
   
   This program is used to create 2 Vertica SQL UDFs
