@@ -216,7 +216,7 @@ Since Vertica uses Massive Parallel Processing (MPP) to execute queries on each 
 important for READ performance.
 
 Not to mention that if we were writting all 300 Billion rows to a single node we would 
-be chewing up a lot of disk space on a single node and our overal cluster capacity for CPU, Memmory, Disk IOPS, etc...
+be chewing up a lot of disk space on a single node and our overal cluster capacity for CPU, Memory, Disk IOPS, etc...
 will be skewed to a single node. _That's No Bueno._
 
 ### So HOW does Vertica distribute data?!?
@@ -261,6 +261,7 @@ from jackg.testHashNodes order by 1 limit 2;`
 
 _**Are we there yet? How does that tell me what node userId value of 1 is written to?**_
 
+
 3. A range of segment integer values is assigned to each node in a vertica cluster. 
 
 And if your segment value for a hash falls within the range on a given node 
@@ -275,7 +276,9 @@ So let's see what segment ranges we have on our 3 node cluster
 > get_projection_segments                                                                                            
 > -----------------------------------------------------------------------------------------------------------------  
 > v_pstl_node0001|v_pstl_node0002|v_pstl_node0003
+
 > 1431655764|2863311529|4294967294
+
 > 4294967295|1431655765|2863311530
 
 
