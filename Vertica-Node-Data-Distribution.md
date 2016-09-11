@@ -356,7 +356,7 @@ order by 1;`
 
 **Is that cool or what?!?**
 
-side note: Manualy creating the case statement function that gets the node names is a bit of a pain on large clusters so I wrote a simple a scala app to do this (see this)
+side note: Manualy creating the case statement function that gets the node names is a bit of a pain on large clusters so I wrote a simple a scala app to do this (see https://github.com/jackghm/Vertica/wiki/nodeSegUDFgen-ReadMe )
 
 Everything I just showed you is also available in the Vertica SDK (see the VHash class) 
 
