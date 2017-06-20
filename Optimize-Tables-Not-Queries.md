@@ -1,3 +1,5 @@
+### Disclaimer: The views and opinions expressed in this article are those of the author and do not necessarily reflect the official policy or position of my current or past employers.
+
 **The following Wiki will help you understand how Vertica tables are defined, but more importantly how to define Vertica tables that are optimized for disk storage, query performance, and deletes**
 
 In the event you find this information helpful, but you have a number of large tables that need optimizing, I will post another Wiki or Gist on how I go about moving large tables (Billions of rows) into optimized table defs
