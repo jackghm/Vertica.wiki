@@ -135,11 +135,9 @@ MySQL was designed for low latency, high concurrency query requests.
 Vertica is not MySQL. Vertica Query requests go into a queue (defaults is 50). 
 Lot’s of recurring Ad-hoc queries overwhelm the query request queue so;
 
-* Don't do dashboards on Vertica. Please! I beg you!
+   * Do system monitoring on O/S, File system, etc.. instead of using high frequency Vertica queries
 
-* Do system monitoring on O/S, File system, etc.. instead of using Vertica queries
-
-* Create Aggregate tables and get your BI, BA, and Data Scientists to query the AGG tables instead of them doing their massive agg queries over the fact/raw tables (over and over again) !!!
+   * Create Aggregate tables and get your BI, BA, and Data Scientists to query the AGG tables instead of them doing their massive agg queries over the fact/raw tables (over and over again) !!!
 
 _note: Always use a date predicate and a limit clause on your queries_
 
