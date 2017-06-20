@@ -1,3 +1,5 @@
+### Disclaimer: The views and opinions expressed in this article are those of the author and do not necessarily reflect the official policy or position of my current or past employers.
+
 ### The longer you defer these best practices, the more work you incur in the future
 ##### _Donations for these insights will be accepted in the form of good quality wine_
 note: the following is subject to change as Vertica continues to add features version over version
@@ -8,7 +10,7 @@ This guidance was developed from my years of experience as;
 
 1. the Manager of the Twitter Analytics Data Warehouse team, where we had one of the biggest Vertica Data Warehouses in the world (Volume)
 
-2. the VP of Big Data, at Playtika, the World’s leading Social Gaming Company, having a lot of Data Variety and Velocity
+2. the VP of Big Data, at Playtika, the World’s leading Social Gaming Company, having a lot of Data Variety and Velocity 
 
 ## Hardware will fail, so plan accordingly
 
