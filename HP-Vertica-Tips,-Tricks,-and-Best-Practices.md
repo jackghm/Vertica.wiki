@@ -4,7 +4,7 @@
 ##### _Donations for these insights will be accepted in the form of good quality wine_
 note: the following is subject to change as Vertica continues to add features version over version
 
-e.g., [GrantInheritPrivilages](https://my.vertica.com/docs/7.2.x/HTML/index.htm#Authoring/AdministratorsGuide/Security/DBUsersAndPrivileges/GrantInheritedPrivileges.htm) 
+e.g., [Grant Inherited Privileges](https://my.vertica.com/docs/7.2.x/HTML/index.htm#Authoring/AdministratorsGuide/Security/DBUsersAndPrivileges/GrantInheritedPrivileges.htm) 
 
 This guidance was developed from my years of experience as;
 
