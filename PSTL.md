@@ -1,5 +1,7 @@
 ### Disclaimer: The views and opinions expressed in this article are those of the author and do not necessarily reflect the official policy or position of my current or past employers.
 
+### Update - Open Source project for PSTL => https://twitter.com/_jg/status/977958771057201153 
+
 ### My new industry acronym: **PSTL** 
 
 the **P**arallelized **S**treaming **T**ransformation **L**oader (Pron. PiSToL) is an architecture for highly scalable and reliable, data ingestion pipelines
